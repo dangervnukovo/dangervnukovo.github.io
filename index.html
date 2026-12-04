@@ -1,1 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Statically HTML Renderer</title>
+  <style>
+    body, html { margin: 0; padding: 0; height: 100%; overflow: hidden; }
+    #viewer { width: 100%; height: 100%; border: none; }
+  </style>
+</head>
+<body>
 
+  <iframe id="viewer"></iframe>
+
+  <script>
+    async function renderStaticallyPage() {
+      // Your Statically link that returns raw HTML text
+      const url = 'https://cdn.statically.io/gh/car-meow/toothbrush@main/index.html';
+
+      try {
+        const response = await fetch(url);
+        if (!response.ok) throw new Error(`Failed to fetch: ${response.statusText}`);
+
+        // Grab the raw text content
+        const htmlText = await response.text();
+
+        // Convert the raw text string into a real HTML Blob object
+        const blob = new Blob([htmlText], { type: 'text/html' });
+        const blobUrl = URL.createObjectURL(blob);
+
+        // Assign it to the iframe to render it as a full webpage
+        document.getElementById('viewer').src = blobUrl;
+
+      } catch (error) {
+        console.error('Error rendering page:', error);
+        document.body.innerHTML = `<p style="color: red; padding: 20px;">Could not render page: ${error.message}</p>`;
+      }
+    }
+
+    renderStaticallyPage();
+  </script>
+
+</body>
+</html>
