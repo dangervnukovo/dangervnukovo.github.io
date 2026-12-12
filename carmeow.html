@@ -1,0 +1,349 @@
+<!-- nexus-version: 4.47.13 -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>New Tab</title>
+    <script src="perf-boot.js?v=1"></script>
+    <link rel="stylesheet" href="style.css?v=152">
+<link rel="preload" href="Assets/GoogleSansFlex.woff2" as="font" type="font/woff2" crossorigin>
+    <script src="bgm-manager.js?v=65"></script>
+    <script src="nexus-transition.js?v=1"></script>
+    <script>
+        (function() {
+            const localStorage = window.nexusStorage || window.localStorage;
+            const font = localStorage.getItem('tb_font_choice') || 'google-sans-flex';
+            if (font === 'space-grotesk') document.documentElement.setAttribute('data-font', 'space-grotesk');
+            else if (font === 'phikeqe') document.documentElement.setAttribute('data-font', 'phikeqe');
+            // An explicit Dark/Light choice wins; otherwise follow the
+            // browser's colour scheme, including when it changes.
+            const themeQuery = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)');
+            const applyTheme = () => {
+                const saved = localStorage.getItem('tb_theme');
+                const theme = saved === 'light' || saved === 'dark'
+                    ? saved
+                    : (themeQuery && !themeQuery.matches ? 'light' : 'dark');
+                document.documentElement.classList.toggle('light-mode', theme === 'light');
+                document.documentElement.setAttribute('data-resolved-theme', theme);
+            };
+            applyTheme();
+            if (themeQuery) {
+                if (themeQuery.addEventListener) themeQuery.addEventListener('change', applyTheme);
+                else if (themeQuery.addListener) themeQuery.addListener(applyTheme);
+            }
+            window.addEventListener('storage', e => {
+                if (!e.key || e.key === 'tb_theme') applyTheme();
+            });
+            window.__nexusApplyTheme = applyTheme;
+        })();
+    </script>
+<script src="nexus-theme.js?v=10"></script>
+<script src="nexus-icons.js?v=5" defer></script>
+    <link rel="prefetch" href="site-core.js?v=12">
+</head>
+<body>
+    <div id="page-fade-overlay" class="is-loading"><div class="nexus-transition-content"><img src="Assets/loadingRoll.gif" alt=""><span class="nexus-transition-label">loading Games...</span></div></div>
+    <header class="games-header">
+        <div class="header-left-group" style="display: flex; align-items: center; gap: 16px; flex-shrink: 0;">
+            <h1 onclick="navigateWithFade('index.html')" style="margin: 0; cursor: pointer; white-space: nowrap;">Nexus Games</h1>
+            <div id="game-status-container" class="status-header">
+                <img id="game-status-icon" src="Assets/loadingRoll.gif" alt="" class="status-icon">
+                <span id="game-status-text" class="status-text">Loading...</span>
+            </div>
+        </div>
+        <button id="saves-btn" class="saves-storage-control" type="button"
+                aria-label="Open Save Manager. The bar indicates current save storage pressure."
+                aria-haspopup="dialog" aria-controls="saves-select-overlay" aria-expanded="false"
+                title="The bar indicates storage pressure based on the limiting storage estimate.">
+            <span class="saves-storage-icon" aria-hidden="true"></span>
+            <span class="saves-storage-meter" aria-hidden="true">
+                <span id="saves-storage-fill" class="saves-storage-fill"></span>
+                <span class="saves-storage-zones">
+                    <span class="saves-storage-zone saves-storage-zone-yellow"></span>
+                    <span class="saves-storage-zone saves-storage-zone-orange"></span>
+                    <span class="saves-storage-zone saves-storage-zone-red"></span>
+                </span>
+            </span>
+        </button>
+
+        <div class="controls">
+            <button id="cloak-btn" class="material-nav-btn" style="--expanded-width: 165px; display: none;">
+                <img src="Assets/Fullscreen.svg" alt=""><span>Fullscreen</span>
+            </button>
+            <button id="custom-app-btn" class="material-nav-btn" style="--expanded-width: 140px;">
+                <img src="Assets/Custom.svg" alt=""><span>Custom</span>
+            </button>
+            <button onclick="navigateWithFade('index.html')" class="material-nav-btn" style="--expanded-width: 125px;">
+                <img src="Assets/media-back-arrow.svg" alt=""><span>Home</span>
+            </button>
+        </div>
+    </header>
+    <main>
+        <aside class="sidebar">
+            <ul id="game-list"></ul>
+        </aside>
+        <section class="game-container">
+            <!-- The Zigzag Empty State -->
+            <div id="empty-state" class="empty-state-bg">
+                <h2 class="empty-state-title">Nothing Loaded.</h2>
+                <p class="empty-state-subtitle">Click an app in the sidebar to get started</p>
+            </div>
+            
+            <!-- Main Iframe -->
+            <iframe id="game-frame" name="game-frame" allow="storage-access; fullscreen"></iframe>
+            
+            <!-- Preloaded Stash Iframe -->
+            <iframe id="stash-frame" name="stash-frame" allow="storage-access; fullscreen" style="display: none; width: 100%; height: 100%; border: none;"></iframe>
+        </section>
+    </main>
+    <!-- Custom App Overlay -->
+    <div id="custom-app-overlay" style="display: none; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(0,0,0,0.88); z-index: 30000; align-items: center; justify-content: center;">
+        <div style="background: var(--modal-bg); padding: 28px; border-radius: 24px; width: 460px; max-width: 90vw; border: 2px solid var(--splash-color); text-align: center; box-shadow: 0 0 40px rgba(0,0,0,0.9);">
+            <h2 style="color: var(--splash-color); margin-top: 0; margin-bottom: 16px; font-size: 24px;">Add Custom App</h2>
+
+            <!-- Tab switcher -->
+            <div id="custom-tab-row" style="display: flex; border-radius: 10px; overflow: hidden; margin-bottom: 20px; gap: 6px;">
+                <button id="tab-file-btn" onclick="switchCustomTab('file')" style="flex:1; padding: 9px 0; background: var(--splash-color); color: var(--bg-color); border: none; border-radius: 8px; font-size: 14px; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px;">
+                    <img src="Assets/uploadFile.svg" alt="" style="width:16px;height:16px;filter:invert(68%) sepia(33%) saturate(748%) hue-rotate(81deg) brightness(98%) contrast(91%);pointer-events:none;"> File
+                </button>
+                <button id="tab-url-btn" onclick="switchCustomTab('url')" style="flex:1; padding: 9px 0; background: transparent; color: var(--splash-color); border: none; border-radius: 8px; font-size: 14px; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px;">
+                    <img id="tab-url-icon" src="Assets/addLink.svg" alt="" style="width:16px;height:16px;filter:var(--icon-filter);pointer-events:none;"> URL
+                </button>
+            </div>
+
+            <input type="text" id="new-game-title" placeholder="App Title" style="width: 100%; padding: 12px; margin-bottom: 18px; box-sizing: border-box; border-radius: 8px; border: 1px solid var(--border-color); background: var(--input-bg); color: var(--text-color); font-size: 16px;">
+
+            <!-- File panel -->
+            <div id="custom-file-panel">
+                <input type="file" id="new-game-file" accept=".html" style="width: 100%; margin-bottom: 18px; color: var(--text-color); background: var(--input-bg); padding: 10px; border-radius: 8px; border: 1px solid var(--border-color); box-sizing: border-box;">
+            </div>
+
+            <!-- URL panel -->
+            <div id="custom-url-panel" style="display:none; margin-bottom: 18px;">
+                <div style="display: flex; gap: 8px; align-items: center;">
+                    <input type="url" id="new-game-url" placeholder="https://example.com" style="flex:1; padding: 12px; border-radius: 8px; border: 1px solid var(--border-color); background: var(--input-bg); color: var(--text-color); font-size: 15px; box-sizing: border-box;">
+                    <button id="url-okay-btn" style="padding: 12px 18px; background: var(--splash-color); color: var(--bg-color); border: none; border-radius: 8px; font-size: 14px; font-weight: 700; cursor: pointer; white-space: nowrap; transition: filter 0.15s;" onmouseenter="this.style.filter='brightness(1.2)'" onmouseleave="this.style.filter=''">Okay</button>
+                </div>
+                <div id="url-preview-badge" style="display:none; margin-top: 10px; padding: 8px 14px; background: rgba(var(--theme-accent-rgb), 0.12); border: 1px solid var(--splash-color); border-radius: 8px; font-size: 13px; color: var(--splash-color); word-break: break-all; text-align: left;"></div>
+            </div>
+
+            <div style="display:flex; gap:10px; margin-top:12px;">
+                <button id="custom-app-cancel-btn" type="button" style="flex:1; background: var(--accent-btn-bg); color: var(--accent-btn-text); border: 2px solid var(--accent-btn-border); padding: 12px; border-radius: 999px; font-size: 16px; font-weight: bold; cursor: pointer;">Back</button>
+                <button id="add-game-btn" style="flex:1; background: #4CAF50; color: white; border: none; padding: 12px; border-radius: 999px; font-size: 16px; font-weight: bold; cursor: pointer; transition: filter 0.2s;">Add App</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="rename-overlay" class="overlay">
+        <div class="modal-box" style="padding: 28px; border-radius: 24px; width: 440px; max-width: 90vw; text-align: center; border: 2px solid var(--white-outline);">
+            <h2 id="rename-modal-title" style="color: var(--title-color); margin-top: 0; margin-bottom: 12px; font-size: 24px;">Rename App</h2>
+            <input type="text" id="rename-app-title" class="rename-input" placeholder="App Title">
+            <div id="rename-color-swatches" class="rename-color-swatches"></div>
+            <button id="rename-done-btn" class="rename-done-btn">Done</button>
+        </div>
+    </div>
+
+    <div id="saves-storage-warning-overlay" class="overlay" style="display:none; z-index:33000;" role="alertdialog" aria-modal="true" aria-labelledby="saves-storage-warning-title" aria-describedby="saves-storage-warning-message">
+        <div class="modal-box saves-storage-warning-box">
+            <h2 id="saves-storage-warning-title"></h2>
+            <p id="saves-storage-warning-message"></p>
+            <div class="saves-storage-warning-actions">
+                <button id="saves-storage-warning-ok" class="backup-modal-btn" type="button">OK</button>
+                <button id="saves-storage-warning-not-now" class="backup-modal-btn" type="button">Not now</button>
+                <button id="saves-storage-warning-continue" class="backup-modal-btn saves-clear-btn" type="button" hidden>Continue</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Saves Selection Overlay -->
+    <div id="saves-select-overlay" class="overlay" style="display:none; z-index:32000;">
+        <div class="modal-box saves-modal-box" style="width: 780px; max-width: 95vw; text-align: left;">
+            <h2 id="saves-select-title" class="saves-modal-title">Nexus Game Saves Manager</h2>
+            <p class="saves-modal-hint">Select all games "not on sidebar" to clear some space in a pinch. These actions cannot be undone.</p>
+            <div id="saves-game-list" class="saves-game-columns">
+                <section class="saves-game-column" data-saves-column="sidebar">
+                    <div class="saves-game-column-header">
+                        <h3 class="saves-game-column-title"><img src="Assets/yesAdded.png" alt="">Games on Sidebar</h3>
+                        <button id="saves-sidebar-select-all" class="backup-modal-btn saves-btn-all saves-column-select-all" type="button">Select All</button>
+                    </div>
+                    <div id="saves-sidebar-games" class="saves-game-column-list"></div>
+                </section>
+                <section class="saves-game-column" data-saves-column="off-sidebar">
+                    <div class="saves-game-column-header">
+                        <h3 class="saves-game-column-title"><img src="Assets/notAdded.png?v=1" alt="">Games Not on Sidebar:</h3>
+                        <button id="saves-off-sidebar-select-all" class="backup-modal-btn saves-btn-all saves-column-select-all" type="button">Select All</button>
+                    </div>
+                    <div id="saves-off-sidebar-games" class="saves-game-column-list"></div>
+                </section>
+            </div>
+            <div class="saves-modal-actions">
+                <button id="saves-select-cancel" class="backup-modal-btn saves-cancel-btn">Cancel</button>
+                <button id="saves-select-confirm" class="backup-modal-btn saves-clear-btn">Clear Saves</button>
+            </div>
+        </div>
+        <div id="saves-meter-debug-controls" class="saves-meter-debug-controls" role="group" aria-label="Storage meter preview controls" hidden>
+            <button type="button" data-saves-debug-tier="white" aria-label="Preview white, normal storage" aria-pressed="false" title="Preview normal storage pressure"></button>
+            <button type="button" data-saves-debug-tier="yellow" aria-label="Preview yellow storage pressure" aria-pressed="false" title="Preview yellow storage pressure"></button>
+            <button type="button" data-saves-debug-tier="orange" aria-label="Preview orange storage pressure" aria-pressed="false" title="Preview orange storage pressure"></button>
+            <button type="button" data-saves-debug-tier="red" aria-label="Preview red storage pressure" aria-pressed="false" title="Preview red storage pressure"></button>
+        </div>
+    </div>
+
+    <script src="tutorial-engine.js?v=3"></script>
+    <script src="game-title-utils.js?v=49"></script>
+    <script src="app.js?v=135"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            if (window.TutorialEngine) TutorialEngine.initGames();
+        });
+    </script>
+    <script>
+        // ---- Custom tab logic ----
+        let _customMode = 'file'; // 'file' or 'url'
+        let _confirmedUrl = null;
+
+        function switchCustomTab(mode) {
+            _customMode = mode;
+            _confirmedUrl = null;
+            document.getElementById('url-preview-badge').style.display = 'none';
+            document.getElementById('url-preview-badge').textContent = '';
+            document.getElementById('new-game-url').value = '';
+
+            const filePanel = document.getElementById('custom-file-panel');
+            const urlPanel  = document.getElementById('custom-url-panel');
+            const fileBtn   = document.getElementById('tab-file-btn');
+            const urlBtn    = document.getElementById('tab-url-btn');
+            const fileIcon  = fileBtn.querySelector('img');
+            const urlIcon   = document.getElementById('tab-url-icon');
+
+            if (mode === 'file') {
+                filePanel.style.display = 'block';
+                urlPanel.style.display  = 'none';
+                fileBtn.style.background = 'var(--splash-color)';
+                fileBtn.style.color = 'var(--bg-color)';
+                urlBtn.style.background = 'transparent';
+                urlBtn.style.color = 'var(--splash-color)';
+                if (fileIcon) fileIcon.style.filter = 'invert(68%) sepia(33%) saturate(748%) hue-rotate(81deg) brightness(98%) contrast(91%)';
+                if (urlIcon)  urlIcon.style.filter  = 'brightness(0) invert(1)';
+            } else {
+                filePanel.style.display = 'none';
+                urlPanel.style.display  = 'block';
+                urlBtn.style.background = 'var(--splash-color)';
+                urlBtn.style.color = 'var(--bg-color)';
+                fileBtn.style.background = 'transparent';
+                fileBtn.style.color = 'var(--splash-color)';
+                if (urlIcon)  urlIcon.style.filter  = 'invert(68%) sepia(33%) saturate(748%) hue-rotate(81deg) brightness(98%) contrast(91%)';
+                if (fileIcon) fileIcon.style.filter = 'brightness(0) invert(1)';
+                setTimeout(() => document.getElementById('new-game-url').focus(), 0);
+            }
+        }
+
+        // Confirm the URL (shared by button click and auto-paste)
+        function confirmUrl() {
+            const raw = document.getElementById('new-game-url').value.trim();
+            if (!raw) return;
+            let url = raw;
+            if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
+            _confirmedUrl = url;
+            const badge = document.getElementById('url-preview-badge');
+            badge.textContent = '✔ ' + url;
+            badge.style.display = 'block';
+        }
+
+        document.getElementById('url-okay-btn').addEventListener('click', confirmUrl);
+
+        // Auto-confirm when a URL is pasted in
+        document.getElementById('new-game-url').addEventListener('paste', () => {
+            // Use setTimeout so the pasted value is in the input before we read it
+            setTimeout(confirmUrl, 0);
+        });
+
+        document.getElementById('custom-app-btn').addEventListener('click', () => {
+            // reset to file tab every open
+            _customMode = 'file';
+            _confirmedUrl = null;
+            switchCustomTab('file');
+            document.getElementById('new-game-title').value = '';
+            document.getElementById('new-game-file').value = '';
+            document.getElementById('url-preview-badge').style.display = 'none';
+            document.getElementById('custom-app-overlay').style.display = 'flex';
+            if (window.setGamePopupState) window.setGamePopupState('custom-app-overlay', true);
+        });
+
+        document.getElementById('add-game-btn').addEventListener('click', () => {
+            const title = document.getElementById('new-game-title').value.trim();
+
+            if (_customMode === 'url') {
+                if (!title || !_confirmedUrl) {
+                    if (!title) document.getElementById('new-game-title').focus();
+                    else { nexusAlert && nexusAlert('Click "Okay" to confirm the URL first.'); }
+                    return;
+                }
+                // Add URL game
+                const newG = { id: 'custom_' + Date.now(), title, type: 'url', url: _confirmedUrl };
+                const tx = db.transaction('customGames', 'readwrite');
+                tx.objectStore('customGames').put(newG);
+                tx.oncomplete = () => {
+                    games.push(newG);
+                    saveGameOrder();
+                    renderGameList();
+                };
+                closeCustomOverlay();
+            } else {
+                // File mode — original logic via app.js handler fires separately
+                setTimeout(() => {
+                    const file = document.getElementById('new-game-file').files[0];
+                    if (title && file) closeCustomOverlay();
+                }, 50);
+            }
+        });
+
+        function closeCustomOverlay() {
+            document.getElementById('custom-app-overlay').style.display = 'none';
+            document.getElementById('new-game-title').value = '';
+            document.getElementById('new-game-file').value = '';
+            document.getElementById('new-game-url').value = '';
+            document.getElementById('url-preview-badge').style.display = 'none';
+            _confirmedUrl = null;
+            if (window.setGamePopupState) window.setGamePopupState('custom-app-overlay', false);
+        }
+
+        document.getElementById('custom-app-cancel-btn').addEventListener('click', closeCustomOverlay);
+
+        document.addEventListener('keydown', (e) => {
+            const customOverlay = document.getElementById('custom-app-overlay');
+            const renameOverlay = document.getElementById('rename-overlay');
+
+            if (e.key === 'Escape') {
+                if (customOverlay.style.display === 'flex') {
+                    closeCustomOverlay();
+                }
+                if (renameOverlay && renameOverlay.style.display === 'flex') {
+                    document.getElementById('rename-done-btn').dispatchEvent(new Event('rename-cancel'));
+                }
+            }
+
+            if (e.key === 'Enter' && customOverlay.style.display === 'flex') {
+                const focused = document.activeElement;
+                // If focus is in the URL input, treat Enter as "Okay"
+                if (focused && focused.id === 'new-game-url') {
+                    e.preventDefault();
+                    document.getElementById('url-okay-btn').click();
+                    return;
+                }
+                e.preventDefault();
+                document.getElementById('add-game-btn').click();
+            }
+        });
+
+    </script>
+    <script>
+        (function() {
+            window.navigateWithFade = function(url) {
+                window.nexusNavigateWithFade(url);
+            };
+        })();
+    </script>
+    <script src="online-presence.js?v=9" defer></script>
+</body>
+</html>

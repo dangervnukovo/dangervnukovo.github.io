@@ -1,0 +1,822 @@
+<!-- nexus-version: 4.60.0 -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="color-scheme" content="light dark">
+<title>New Tab</title>
+<script src="perf-boot.js?v=1"></script>
+<link rel="stylesheet" href="style.css?v=152">
+<link rel="preload" href="Assets/GoogleSansFlex.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="home-widgets.css?v=13">
+    <link rel="stylesheet" href="nexus-ncoins.css?v=32">
+<link rel="stylesheet" href="app/proxy-chrome.css?v=145">
+    <script src="bgm-manager.js?v=66"></script>
+    <script src="nexus-transition.js?v=1"></script>
+    <script>
+        (function() {
+            try {
+                const storage = window.nexusStorage || window.localStorage;
+                const font = storage.getItem('tb_font_choice') || 'google-sans-flex';
+                if (font === 'space-grotesk') document.documentElement.setAttribute('data-font', 'space-grotesk');
+                else if (font === 'phikeqe') document.documentElement.setAttribute('data-font', 'phikeqe');
+                // An explicit Dark/Light choice wins; otherwise follow the
+                // browser's colour scheme, including when it changes.
+                const themeQuery = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)');
+                const applyTheme = () => {
+                    const saved = storage.getItem('tb_theme');
+                    const theme = saved === 'light' || saved === 'dark'
+                        ? saved
+                        : (themeQuery && !themeQuery.matches ? 'light' : 'dark');
+                    document.documentElement.classList.toggle('light-mode', theme === 'light');
+                    document.documentElement.setAttribute('data-resolved-theme', theme);
+                    try {
+                        window.dispatchEvent(new CustomEvent('nexus:themechange', { detail: { theme } }));
+                    } catch (e) {}
+                };
+                applyTheme();
+                if (themeQuery) {
+                    if (themeQuery.addEventListener) themeQuery.addEventListener('change', applyTheme);
+                    else if (themeQuery.addListener) themeQuery.addListener(applyTheme);
+                }
+                window.addEventListener('storage', e => {
+                    if (!e.key || e.key === 'tb_theme') applyTheme();
+                });
+                window.__nexusApplyTheme = applyTheme;
+                if (document.documentElement.classList.contains('light-mode')) {
+                    document.write('<style>body { background-color: var(--bg-color, #bbbbbb); }</style>');
+                }
+            } catch(e) {}
+        })();
+    </script>
+<script src="nexus-theme.js?v=10"></script>
+<script src="nexus-icons.js?v=5" defer></script>
+<script src="app/proxy-icon-mask.js?v=6" defer></script>
+<style>
+/* ============================================
+   BODY & BACKGROUND
+============================================ */
+body {
+    background-color: var(--bg-color, #050505);
+    background-image: none;
+    animation: none;
+    margin: 0; overflow: hidden; width: 100vw; height: 100vh; position: relative;
+    font-family: var(--app-font, 'Google Sans Flex', sans-serif);
+}
+
+
+/* ============================================
+   HOME CONTAINER (Centered Title + Nav)
+============================================ */
+.home-container {
+    position: fixed; top: 50%; left: 50%; transform: translate(-50%,-50%);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    z-index: 5; transition: opacity 0.5s ease, visibility 0.5s ease; width: 90%;
+    pointer-events: none;
+}
+.home-container.menu-hidden {
+    opacity: 0 !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
+}
+.home-container.menu-hidden * {
+    pointer-events: none !important;
+}
+.title-area { display: flex; flex-direction: column; align-items: center; margin-bottom: 10px; }
+.home-title {
+    font-size: 80px; color: var(--title-color); margin: 0; letter-spacing: 2px; cursor: pointer;
+    text-shadow: 4px 4px 15px rgba(0,0,0,0.8);
+    pointer-events: auto !important;
+}
+.home-splash {
+    font-size: 18px; font-style: italic; color: var(--splash-color); font-weight: bold;
+    text-shadow: 0 2px 9px rgba(var(--theme-accent-rgb), 0.35); margin-top: 10px;
+    text-align: center; max-width: 500px; transition: opacity 0.15s;
+}
+.button-row { display: flex; justify-content: center; gap: 18px; flex-wrap: wrap; }
+
+.rainbow-btn {
+    background: linear-gradient(45deg,#ff0000,#ff7300,#fffb00,#48ff00,#00ffd5,#002bff,#7a00ff,#ff00c8,#ff0000);
+    background-size: 400%; animation: rainbow-shift 10s ease infinite;
+}
+@keyframes rainbow-shift { 0%{background-position:0% 50%} 50%{background-position:100% 50%} 100%{background-position:0% 50%} }
+
+@keyframes homeEnter {
+    from { opacity: 0; }
+    to   { opacity: 1; }
+}
+.home-container {
+    animation: homeEnter 0.5s ease-out both;
+}
+.online-users-bubble {
+    position: fixed;
+    top: clamp(12px, 2.2vw, 30px);
+    left: clamp(12px, 2.2vw, 30px);
+    z-index: 20;
+    transition: top 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 5.5em;
+    padding: clamp(7px, 0.8vw, 11px) clamp(12px, 1.25vw, 18px);
+    border: 2px solid var(--border-color);
+    border-radius: 999px;
+    background: var(--glass-panel);
+    color: var(--text-color);
+    font-size: clamp(12px, 1.15vw, 16px);
+    font-weight: 700;
+    line-height: 1;
+    white-space: nowrap;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    box-shadow: 0 4px 18px rgba(0,0,0,0.18);
+    pointer-events: none;
+}
+html.light-mode .online-users-bubble {
+    border-color: var(--border-color);
+    background: var(--glass-panel);
+    color: var(--text-color);
+    box-shadow: 0 4px 18px rgba(var(--theme-accent-rgb), 0.12);
+}
+@media (max-width: 480px) {
+    .online-users-bubble { top: 10px; left: 10px; right: auto; }
+}
+body.chrome-autohide .online-users-bubble {
+    top: clamp(12px, 2.2vw, 30px);
+}
+.home-screen::before {
+    display: none;
+}
+#ascii-bg-canvas {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100vh;
+    pointer-events: none;
+    z-index: 2;
+    transform: translateZ(0);
+}
+</style>
+</head>
+<body class="home-screen">
+<div id="proxy-chrome" role="banner">
+    <div id="url-row">
+        <form id="proxy-url-form">
+            <button id="ddg-badge" type="button" title="Open proxy" aria-label="Open the proxy in a new tab">
+                <img src="Assets/Proxy.svg" alt="" draggable="false">
+            </button>
+            <input id="proxy-url-input" type="text" placeholder="Type anything..." autocomplete="off" spellcheck="false">
+            <button id="btn-search-submit" class="floating-icon-btn" type="submit" title="Search" aria-label="Search">
+                <img src="Assets/Search.svg" alt="Search">
+            </button>
+        </form>
+
+        <button id="btn-adblock" type="button" aria-pressed="true">
+            <span class="adblock-icon" aria-hidden="true"></span>
+            <span>Adblock</span>
+        </button>
+    </div>
+</div>
+<canvas id="ascii-bg-canvas" aria-hidden="true"></canvas>
+<div id="page-fade-overlay" class="is-loading"><div class="nexus-transition-content"><span class="nexus-transition-label">loading Home...</span></div></div>
+<div class="online-users-bubble" role="status" aria-live="polite" aria-label="Active Nexus users"><span id="online-users-count">—</span>&nbsp;online</div>
+
+
+
+<!-- ========== CENTER: Title + Navigation ========== -->
+<div class="home-container" id="menu-items-wrapper">
+    <div class="title-area">
+        <div class="logo-wrapper" style="pointer-events: auto !important;">
+            <h1 id="nexus-logo" class="home-title-text" style="cursor: pointer; pointer-events: auto !important;">Nexus</h1>
+        </div>
+    </div>
+    <span class="home-splash" id="splash-text"></span>
+    <div class="button-row">
+        <button id="btn-nav-games" class="home-btn material-nav-btn" aria-label="Games" style="--expanded-width: 165px;">
+            <img src="Assets/nexus-game.svg" alt="">
+            <span>Games</span>
+        </button>
+        <button id="btn-nav-ai" class="home-btn material-nav-btn" aria-label="AI" style="--expanded-width: 120px;">
+            <img src="Assets/nexus-ai.svg" alt="">
+            <span>AI</span>
+        </button>
+        <button id="btn-nav-chat" class="home-btn material-nav-btn" aria-label="Chat" style="--expanded-width: 150px;">
+            <img src="Assets/nexus-chat.svg" alt="">
+            <span>Chat</span>
+        </button>
+        <button id="btn-nav-media" class="home-btn material-nav-btn" aria-label="Media" style="--expanded-width: 160px;">
+            <img src="Assets/nexus-media.svg" alt="">
+            <span>Media</span>
+        </button>
+        <button id="btn-nav-settings" class="home-btn material-nav-btn" aria-label="Settings" style="--expanded-width: 185px;">
+            <img src="Assets/nexus-settings.svg" alt="">
+            <span>Settings</span>
+        </button>
+    </div>
+</div>
+
+<div class="nexus-version-container" style="pointer-events: auto !important;">
+    <button id="nexus-updates-button" class="nexus-version-tag nexus-updates-button" type="button" aria-label="Nexus Updates" aria-haspopup="dialog" aria-controls="nexus-updates-overlay" aria-expanded="false">
+        <span class="nexus-version-label">v4.59.4</span>
+        <b id="nexus-updates-badge" class="nexus-updates-badge" aria-hidden="true" hidden></b>
+    </button>
+</div>
+
+<div id="nexus-updates-overlay" class="nexus-updates-overlay" role="presentation" aria-hidden="true" hidden>
+    <section class="nexus-updates-modal" role="dialog" aria-modal="true" aria-labelledby="nexus-updates-title" tabindex="-1">
+        <header class="nexus-updates-header">
+            <div class="nexus-updates-brand">
+                <h2 id="nexus-updates-title">Nexus</h2>
+                <span id="nexus-updates-header-version" class="nexus-updates-header-version"></span>
+            </div>
+            <div class="nexus-updates-tabbar" role="tablist" aria-label="Update categories">
+                <button class="nexus-updates-tab" id="nexus-updates-tab-games" style="--expanded-width: 96px;" type="button" role="tab" aria-label="Games" title="Games" aria-selected="false" aria-controls="nexus-updates-panel-games" data-update-tab="games"><img src="Assets/nexus-game.svg" alt=""><span>Games</span><b class="nexus-updates-tab-badge" aria-hidden="true" hidden></b></button>
+                <button class="nexus-updates-tab" id="nexus-updates-tab-ai" style="--expanded-width: 72px;" type="button" role="tab" aria-label="AI" title="AI" aria-selected="false" aria-controls="nexus-updates-panel-ai" data-update-tab="ai"><img src="Assets/nexus-ai.svg" alt=""><span>AI</span><b class="nexus-updates-tab-badge" aria-hidden="true" hidden></b></button>
+                <button class="nexus-updates-tab" id="nexus-updates-tab-proxy" style="--expanded-width: 92px;" type="button" role="tab" aria-label="Proxy" title="Proxy" aria-selected="false" aria-controls="nexus-updates-panel-proxy" data-update-tab="proxy"><img src="Assets/nexus-proxy.svg" alt=""><span>Proxy</span><b class="nexus-updates-tab-badge" aria-hidden="true" hidden></b></button>
+                <button class="nexus-updates-tab" id="nexus-updates-tab-chat" style="--expanded-width: 86px;" type="button" role="tab" aria-label="Chat" title="Chat" aria-selected="false" aria-controls="nexus-updates-panel-chat" data-update-tab="chat"><img src="Assets/nexus-chat.svg" alt=""><span>Chat</span><b class="nexus-updates-tab-badge" aria-hidden="true" hidden></b></button>
+                <button class="nexus-updates-tab" id="nexus-updates-tab-media" style="--expanded-width: 94px;" type="button" role="tab" aria-label="Media" title="Media" aria-selected="false" aria-controls="nexus-updates-panel-media" data-update-tab="media"><img src="Assets/nexus-media.svg" alt=""><span>Media</span><b class="nexus-updates-tab-badge" aria-hidden="true" hidden></b></button>
+                <button class="nexus-updates-tab" id="nexus-updates-tab-help" style="--expanded-width: 82px;" type="button" role="tab" aria-label="Help" title="Help" aria-selected="false" aria-controls="nexus-updates-panel-help" data-update-tab="help"><img src="Assets/help.svg" alt=""><span>Help</span><b class="nexus-updates-tab-badge" aria-hidden="true" hidden></b></button>
+                <button class="nexus-updates-tab" id="nexus-updates-tab-misc" style="--expanded-width: 138px;" type="button" role="tab" aria-label="Settings/Misc" title="Settings/Misc" aria-selected="false" aria-controls="nexus-updates-panel-misc" data-update-tab="misc"><img src="Assets/nexus-settings.svg" alt=""><span>Settings/Misc</span><b class="nexus-updates-tab-badge" aria-hidden="true" hidden></b></button>
+            </div>
+            <div class="nexus-updates-header-actions">
+                <a class="nexus-updates-request" href="https://docs.google.com/forms/d/e/1FAIpQLSdcKa51l2lPC8BYXKA164MJe2ilxPSmkIT_C87REfbhtdri3g/viewform?usp=dialog" target="_blank" rel="noopener noreferrer">Requests/Concerns</a>
+                <button id="nexus-updates-close" class="nexus-updates-close" type="button" aria-label="Close updates">&times;</button>
+            </div>
+        </header>
+        <div class="nexus-updates-panels">
+            <section id="nexus-updates-panel-games" class="nexus-updates-panel" role="tabpanel" aria-labelledby="nexus-updates-tab-games" data-update-panel="games" hidden>
+                <div class="nexus-update-release">
+                    <div class="nexus-update-version"><span>v4.52.1</span><span class="nexus-update-version-rule" aria-hidden="true"></span></div>
+                    <ul class="nexus-update-list">
+                        <li class="nexus-update-entry" data-update-notification="v4.52.1-games-lighter-pages"><div class="nexus-update-entry-heading"><h3>Lighter game pages</h3><span class="nexus-update-category-label is-quality-of-life">QUALITY OF LIFE</span></div><p>Everything is like 10 times faster now because I optimized SO much stuff that was just redundant and/or dead</p></li>
+                        <li class="nexus-update-entry" data-update-notification="v4.52.1-games-stash-add-message"><div class="nexus-update-entry-heading"><h3>Stash fixes</h3><span class="nexus-update-category-label is-bugfix">BUGFIX</span></div><p>Stash used to just fail sometimes and/or be laggy when adding games. Should be way quicker now</p></li>
+                    </ul>
+                </div>
+                <div class="nexus-update-release">
+                    <div class="nexus-update-version"><span>v4.50.6</span><span class="nexus-update-version-rule" aria-hidden="true"></span></div>
+                    <ul class="nexus-update-list">
+                        <li class="nexus-update-entry" data-update-notification="v4.50.6-games-flappy-performance"><div class="nexus-update-entry-heading"><h3>Faster Flappy Bird</h3><span class="nexus-update-category-label is-bugfix">BUGFIX</span><span class="nexus-update-category-label is-quality-of-life">QUALITY OF LIFE</span></div></li>
+                    </ul>
+                </div>
+                <div class="nexus-update-release">
+                    <div class="nexus-update-version"><span>v4.47.13</span><span class="nexus-update-version-rule" aria-hidden="true"></span></div>
+                    <ul class="nexus-update-list">
+                        <li class="nexus-update-entry" data-update-notification="v4.47.13-games-stash-game-title-spacing-search"><div class="nexus-update-entry-heading"><h3>Clearer game names and flexible Stash search</h3><span class="nexus-update-category-label is-quality-of-life">QUALITY OF LIFE</span></div><p>Run-together game names now gain spaces across the Stash and sidebar, and search finds games whether you type spaces or leave them out.</p></li>
+                    </ul>
+                </div>
+                <div class="nexus-update-release">
+                    <div class="nexus-update-version"><span>v4.47.10</span><span class="nexus-update-version-rule" aria-hidden="true"></span></div>
+                    <ul class="nexus-update-list">
+                        <li class="nexus-update-entry" data-update-notification="v4.47.10-games-carousel-hover-position"><div class="nexus-update-entry-heading"><h3>Carousel position stays steady on hover</h3><span class="nexus-update-category-label is-bugfix">BUGFIX</span></div><p>Featured rows now keep the exact visible game in place when hover pauses auto-scroll. Manual scrolling and resumed auto-scroll continue from that position.</p></li>
+                    </ul>
+                </div>
+                <div class="nexus-update-release">
+                    <div class="nexus-update-version"><span>v4.47.8</span><span class="nexus-update-version-rule" aria-hidden="true"></span></div>
+                    <ul class="nexus-update-list">
+                        <li class="nexus-update-entry" data-update-notification="v4.47.8-games-carousel-top-20"><div class="nexus-update-entry-heading"><h3>More games in featured carousels</h3><span class="nexus-update-category-label is-quality-of-life">QUALITY OF LIFE</span><span class="nexus-update-category-label is-style">STYLE</span></div><p>Featured rows now show up to 20 games. The top three keep their medal colors and shine, ranks 4–10 use gray cards, and the remaining games keep the normal theme colors.</p></li>
+                    </ul>
+                </div>
+                <div class="nexus-update-release">
+                    <div class="nexus-update-version"><span>v4.47.7</span><span class="nexus-update-version-rule" aria-hidden="true"></span></div>
+                    <ul class="nexus-update-list">
+                        <li class="nexus-update-entry" data-update-notification="v4.47.7-games-hidden-stash-memory"><div class="nexus-update-entry-heading"><h3>Fixed a large RAM spike when opening Games</h3><span class="nexus-update-category-label is-bugfix">BUGFIX</span></div><p>The hidden preloaded Stash no longer creates carousel cards while they have zero layout size. Its card buffer is bounded and builds when the Stash becomes visible.</p></li>
+                    </ul>
+                </div>
+                <div class="nexus-update-release">
+                    <div class="nexus-update-version"><span>v4.47.6</span><span class="nexus-update-version-rule" aria-hidden="true"></span></div>
+                    <ul class="nexus-update-list">
+                        <li class="nexus-update-entry" data-update-notification="v4.47.6-games-storage-estimates-save-cleanup"><div class="nexus-update-entry-heading"><h3>More accurate storage and save cleanup</h3><span class="nexus-update-category-label is-bugfix">BUGFIX</span><span class="nexus-update-category-label is-quality-of-life">QUALITY OF LIFE</span></div><p>Storage status now uses the browser's site-wide quota estimate without treating it as drive space. Complete save captures reclaim keys games removed, duplicate snapshots and old journals are cleaned up safely, and uncertain or shared game databases are preserved. Backups stream large IndexedDB values in chunks and open the save picker directly from the export action.</p></li>
+                    </ul>
+                </div>
+                <div class="nexus-update-release">
+                    <div class="nexus-update-version"><span>v4.47.5</span><span class="nexus-update-version-rule" aria-hidden="true"></span></div>
+                    <ul class="nexus-update-list">
+                        <li class="nexus-update-entry" data-update-notification="v4.47.5-games-storage-accounting-backup"><div class="nexus-update-entry-heading"><h3>Storage estimates and backups</h3><span class="nexus-update-category-label is-bugfix">BUGFIX</span><span class="nexus-update-category-label is-quality-of-life">QUALITY OF LIFE</span></div><p>Storage pressure now reflects Chromium's localStorage sizing and the site's broader browser-storage quota. Save sizes handle large records more reliably, clearing waits for tracked game databases to finish deleting, and backups process IndexedDB records in smaller steps. Dev Mode shows estimated storage used and capacity beside the header meter.</p></li>
+                        <li class="nexus-update-entry" data-update-notification="v4.47.5-games-sidebar-already-added-highlight"><div class="nexus-update-entry-heading"><h3>Find games already on the sidebar</h3><span class="nexus-update-category-label is-quality-of-life">QUALITY OF LIFE</span></div><p>Choosing a game that is already on your sidebar now scrolls its entry into view and gives it a gentle white outline flash for two seconds.</p></li>
+                        <li class="nexus-update-entry" data-update-notification="v4.47.5-games-launch-restored"><div class="nexus-update-entry-heading"><h3>Games Tab launch restored</h3><span class="nexus-update-category-label is-bugfix">BUGFIX</span></div><p>Fixed the blank center view by restoring the Games Tab load path. The Stash and games now launch normally again.</p></li>
+                        <li class="nexus-update-entry" data-update-notification="v4.47.5-games-stash-featured-lists"><div class="nexus-update-entry-heading"><h3>Featured game lists in Game Stash</h3><span class="nexus-update-category-label is-new-feature">NEW FEATURE</span><span class="nexus-update-category-label is-quality-of-life">QUALITY OF LIFE</span><span class="nexus-update-category-label is-style">STYLE</span></div><p>Added an empty Curated By Nexus row with a subtle message while Nexus prepares its list, and a What Users are Playing row ranked by sidebar additions. Popular uses saved Supabase counts and refreshes on Stash visits and sidebar changes, without a live feed. Rows auto-scroll continuously with a preloaded buffer; hover pauses the loop and enables smooth, finite scrolling through each unique list. They follow the selected app font, fade into the background at the edges outside hover, and give the top three Popular games gold, silver, and bronze cards with contained shine.</p></li>
+                        <li class="nexus-update-entry" data-update-notification="v4.47.5-games-red-storage-cleanup-ack"><div class="nexus-update-entry-heading"><h3>Continue after one red-storage cleanup</h3><span class="nexus-update-category-label is-bugfix">BUGFIX</span><span class="nexus-update-category-label is-quality-of-life">QUALITY OF LIFE</span></div><p>After clearing one game's saves, the Save Manager no longer forces repeated removals while storage remains red. You can continue using Nexus; the one-cleanup acknowledgement lasts until storage pressure recovers.</p></li>
+                    </ul>
+                </div>
+                <div class="nexus-update-release">
+                    <div class="nexus-update-version"><span>v4.47.4</span><span class="nexus-update-version-rule" aria-hidden="true"></span></div>
+                    <ul class="nexus-update-list">
+                        <li class="nexus-update-entry" data-update-notification="v4.47.4-games-save-meter-contrast"><div class="nexus-update-entry-heading"><h3>Save meter contrast</h3><span class="nexus-update-category-label is-style">STYLE</span></div><p>The used portion stays white over the colored threshold bands, and the save icon matches the meter's active urgency color.</p></li>
+                    </ul>
+                </div>
+                <div class="nexus-update-release">
+                    <div class="nexus-update-version"><span>v4.47.3</span><span class="nexus-update-version-rule" aria-hidden="true"></span></div>
+                    <ul class="nexus-update-list">
+                        <li class="nexus-update-entry" data-update-notification="v4.47.3-games-save-meter-preview"><div class="nexus-update-entry-heading"><h3>Storage meter previews</h3><span class="nexus-update-category-label is-quality-of-life">QUALITY OF LIFE</span><span class="nexus-update-category-label is-style">STYLE</span></div><p>Removed the aggregate number from the Games header so the meter alone shows storage pressure. Per-game size estimates remain in Save Manager. Dev Mode adds white, yellow, orange, and red meter previews while Save Manager is open; previews do not change real storage status or warning behavior.</p></li>
+                    </ul>
+                </div>
+                <div class="nexus-update-release">
+                    <div class="nexus-update-version"><span>v4.47.2</span><span class="nexus-update-version-rule" aria-hidden="true"></span></div>
+                    <ul class="nexus-update-list">
+                        <li class="nexus-update-entry" data-update-notification="v4.47.2-games-save-total"><div class="nexus-update-entry-heading"><h3>Save total matches per-game estimates</h3><span class="nexus-update-category-label is-bugfix">BUGFIX</span><span class="nexus-update-category-label is-quality-of-life">QUALITY OF LIFE</span></div><p>The header now shows the sum of the same per-game save-size estimates shown in Save Manager. The bar fill and urgency still track whichever storage limit is tighter; its tooltip explains the separate pressure figure, since game snapshots may live in IndexedDB even when localStorage is the limiting store.</p></li>
+                    </ul>
+                </div>
+                <div class="nexus-update-release">
+                    <div class="nexus-update-version"><span>v4.47.1</span><span class="nexus-update-version-rule" aria-hidden="true"></span></div>
+                    <ul class="nexus-update-list">
+                        <li class="nexus-update-entry" data-update-notification="v4.47.1-games-storage-total-units"><div class="nexus-update-entry-heading"><h3>Storage sizes in KB/MB</h3><span class="nexus-update-category-label is-quality-of-life">QUALITY OF LIFE</span></div><p>Storage sizes now use decimal KB/MB units. The bar's fill and urgency follow the tighter localStorage or whole-origin quota estimate, and browser values remain approximate.</p></li>
+                    </ul>
+                </div>
+                <div class="nexus-update-release">
+                    <div class="nexus-update-version"><span>v4.47.0</span><span class="nexus-update-version-rule" aria-hidden="true"></span></div>
+                    <ul class="nexus-update-list">
+                        <li class="nexus-update-entry" data-update-notification="v4.47.0-games-save-storage-health"><div class="nexus-update-entry-heading"><h3>Game save storage health</h3><span class="nexus-update-category-label is-new-feature">NEW FEATURE</span><span class="nexus-update-category-label is-bugfix">BUGFIX</span><span class="nexus-update-category-label is-quality-of-life">QUALITY OF LIFE</span></div><p>Added a centered, clickable storage meter with per-save size estimates; clicking it glides above Save Manager. The fill and urgency follow whichever storage limit is tighter, and actual failed save writes trigger critical status. Its yellow border pulses gently with no prompt; orange pulses faster and warns on Games page entry; red pulses fastest and keeps Save Manager open until pressure drops below critical. Deleting a game's save also removes its sidebar entry. Redundant autosave journals are reclaimed after IndexedDB confirms a save.</p></li>
+                    </ul>
+                </div>
+                <div class="nexus-update-release">
+                    <div class="nexus-update-version"><span>v4.46.26</span><span class="nexus-update-version-rule" aria-hidden="true"></span></div>
+                    <ul class="nexus-update-list">
+                        <li class="nexus-update-entry" data-update-notification="v4.46.26-games-snow-rider-launch"><div class="nexus-update-entry-heading"><h3>Snow Rider Unity startup</h3><span class="nexus-update-category-label is-bugfix">BUGFIX</span><span class="nexus-update-category-label is-quality-of-life">QUALITY OF LIFE</span></div><p>Snow Rider now launches from its original game page instead of Nexus's injected srcdoc wrapper, preserving the document URL its Unity runtime needs and preventing the black screen.</p></li>
+                    </ul>
+                </div>
+                <div class="nexus-update-release">
+                    <div class="nexus-update-version"><span>v4.46.24</span><span class="nexus-update-version-rule" aria-hidden="true"></span></div>
+                    <ul class="nexus-update-list">
+                        <li class="nexus-update-entry" data-update-notification="v4.46.24-games-save-manager"><div class="nexus-update-entry-heading"><h3>Save management and storage</h3><span class="nexus-update-category-label is-major">MAJOR</span><span class="nexus-update-category-label is-bugfix">BUGFIX</span><span class="nexus-update-category-label is-quality-of-life">QUALITY OF LIFE</span><span class="nexus-update-category-label is-style">STYLE</span></div><p>Save reliability is improved: newer snapshots are protected from late writes, empty captures no longer replace valid progress, and large save payloads are no longer kept in a second page-memory cache. The Save Manager separates games on the sidebar from games not on it, uses direct trash-icon selection, and has independent Select All/Deselect All controls. You can remove saves for games no longer in the sidebar to free device storage; clearing saves removes the selected game's snapshots and autosave journal without wiping other open games. New saves also stop retaining two unused older localStorage snapshots.</p></li>
+                        <li class="nexus-update-entry" data-update-notification="v4.46.24-games-mrmine-local-bundle"><div class="nexus-update-entry-heading"><h3>Mr. Mine localized game files</h3><span class="nexus-update-category-label is-major">MAJOR</span><span class="nexus-update-category-label is-bugfix">BUGFIX</span></div><p>Mr. Mine kept having loading errors on low-end devices, so I localized the ENTIRE game on this GitHub repo. 2,380 files of doom and despair BETTER fix this stinkin' issue, even if it takes a bit.</p></li>
+                    </ul>
+                </div>
+                <div class="nexus-update-release">
+                    <div class="nexus-update-version"><span>v4.46.22</span><span class="nexus-update-version-rule" aria-hidden="true"></span></div>
+                    <ul class="nexus-update-list">
+                        <li class="nexus-update-entry" data-update-notification="v4.46.22-games-mrmine"><div class="nexus-update-entry-heading"><h3>Mr. Mine asset loading</h3><span class="nexus-update-category-label is-bugfix">BUGFIX</span></div><p>Slow Chromebook image requests now get more time to finish before retrying. Failed assets can also load from an independent GitHub mirror.</p></li>
+                        <li class="nexus-update-entry" data-update-notification="v4.46.22-games-mrmine-textures"><div class="nexus-update-entry-heading"><h3>Mr. Mine texture loading</h3><span class="nexus-update-category-label is-potential-fix">POTENTIAL FIX</span></div><p>Mr. Mine textures (buttons and sprites) refused to load on some Chromebooks, so I bumped up the loading wait time and added some other buffers to hopefully let it load.</p></li>
+                    </ul>
+                </div>
+                <div class="nexus-update-release">
+                    <div class="nexus-update-version"><span>v4.45.6</span><span class="nexus-update-version-rule" aria-hidden="true"></span></div>
+                    <ul class="nexus-update-list">
+                        <li class="nexus-update-entry" data-update-notification="v4.45.6-games-mrmine"><div class="nexus-update-entry-heading"><h3>Mr. Mine loading recovery</h3><span class="nexus-update-category-label is-potential-fix">POTENTIAL FIX</span></div><p>Stalled or failed game assets can retry through alternate CDN routes, and ordered scripts download in parallel to cut startup time. Essentially, it should HOPEFULLY work...</p></li>
+                    </ul>
+                </div>
+                <div class="nexus-update-release">
+                    <div class="nexus-update-version"><span>v4.0</span><span class="nexus-update-version-rule" aria-hidden="true"></span></div>
+                    <ul class="nexus-update-list">
+                        <li class="nexus-update-entry"><div class="nexus-update-entry-heading"><h3>Games and the Stash</h3><span class="nexus-update-category-label is-bugfix">BUGFIX</span><span class="nexus-update-category-label is-quality-of-life">QUALITY OF LIFE</span></div><p>The Stash was localized and made easier to use. Game loading, Unity compatibility, search, saving, backups, and performance received major improvements.</p></li>
+                    </ul>
+                </div>
+            </section>
+            <section id="nexus-updates-panel-ai" class="nexus-updates-panel nexus-updates-empty" role="tabpanel" aria-labelledby="nexus-updates-tab-ai" data-update-panel="ai" hidden>No updates in this section yet.</section>
+            <section id="nexus-updates-panel-proxy" class="nexus-updates-panel" role="tabpanel" aria-labelledby="nexus-updates-tab-proxy" data-update-panel="proxy" hidden>
+                <div class="nexus-update-release">
+                    <div class="nexus-update-version"><span>v4.52.1</span><span class="nexus-update-version-rule" aria-hidden="true"></span></div>
+                    <ul class="nexus-update-list">
+                        <li class="nexus-update-entry" data-update-notification="v4.52.1-proxy-solid-panels"><div class="nexus-update-entry-heading"><h3>Solid panels instead of frosted glass</h3><span class="nexus-update-category-label is-style">STYLE</span><span class="nexus-update-category-label is-quality-of-life">QUALITY OF LIFE</span></div><p>The proxy bar and New Tab panels no longer blur the page behind them. Solid theme colours cost less to draw while a page loads and keep text readable over anything.</p></li>
+                    </ul>
+                </div>
+                <div class="nexus-update-release">
+                    <div class="nexus-update-version"><span>v4.50.7</span><span class="nexus-update-version-rule" aria-hidden="true"></span></div>
+                    <ul class="nexus-update-list">
+                        <li class="nexus-update-entry" data-update-notification="v4.50.7-proxy-stall-recovery"><div class="nexus-update-entry-heading"><h3>Blank pages and stalls recover</h3><span class="nexus-update-category-label is-bugfix">BUGFIX</span><span class="nexus-update-category-label is-quality-of-life">QUALITY OF LIFE</span></div><p>Blank, white or stalled proxy pages now show an honest error and retry instead of staying stuck. Searches, clicked links and tab switches recover after 20 seconds with a fresh frame and relay, and service-worker updates no longer reload the page twice.</p></li>
+                        <li class="nexus-update-entry" data-update-notification="v4.50.7-proxy-persistence"><div class="nexus-update-entry-heading"><h3>Bookmarks and proxy settings survive updates</h3><span class="nexus-update-category-label is-bugfix">BUGFIX</span></div><p>Bookmarks and proxy preferences now keep a backup copy, repair it on load, and use Nexus's storage fallback when a browser blocks localStorage. If neither store can save, the New Tab page says so.</p></li>
+                        <li class="nexus-update-entry" data-update-notification="v4.50.7-proxy-relay-fallback"><div class="nexus-update-entry-heading"><h3>More reliable relay fallback</h3><span class="nexus-update-category-label is-bugfix">BUGFIX</span><span class="nexus-update-category-label is-quality-of-life">QUALITY OF LIFE</span></div><p>Wisp relays are checked in parallel with timeouts, rejected relays are skipped, and retries start a fresh connection instead of reusing a dead socket. Relay recovery uses the same path on home and managed Wi-Fi.</p></li>
+                        <li class="nexus-update-entry" data-update-notification="v4.50.7-proxy-loading-bar-cap"><div class="nexus-update-entry-heading"><h3>Rounded loading bar</h3><span class="nexus-update-category-label is-style">STYLE</span><span class="nexus-update-category-label is-minor">MINOR</span></div><p>The proxy loading bar now finishes with a semicircular cap on its right edge.</p></li>
+                    </ul>
+                </div>
+                <div class="nexus-update-release">
+                    <div class="nexus-update-version"><span>v4.50.6</span><span class="nexus-update-version-rule" aria-hidden="true"></span></div>
+                    <ul class="nexus-update-list">
+                        <li class="nexus-update-entry" data-update-notification="v4.50.6-proxy-loading-bar"><div class="nexus-update-entry-heading"><h3>Loading bar instead of the loading roll</h3><span class="nexus-update-category-label is-new-feature">NEW FEATURE</span><span class="nexus-update-category-label is-quality-of-life">QUALITY OF LIFE</span></div></li>
+                        <li class="nexus-update-entry" data-update-notification="v4.50.6-proxy-visibility-guard"><div class="nexus-update-entry-heading"><h3>Active tab visibility guard</h3><span class="nexus-update-category-label is-bugfix">BUGFIX</span></div><p>The active tab is checked continuously, and anything hidden with CSS is repaired: display, visibility, opacity, filters, transforms and clipping, on the page, its ancestors and html/body. Pages hidden by admin tools come back.</p></li>
+                        <li class="nexus-update-entry" data-update-notification="v4.50.6-proxy-fewer-restrictions"><div class="nexus-update-entry-heading"><h3>Fewer site restrictions</h3><span class="nexus-update-category-label is-bugfix">BUGFIX</span><span class="nexus-update-category-label is-quality-of-life">QUALITY OF LIFE</span></div><p>Proxy requests now send the Referer, Origin and Sec-Fetch-Site headers a site expects, so sign-ins, embeds and media checks see a normal browser visit instead of a proxy. A failed relay also retries the page on another one.</p></li>
+                        <li class="nexus-update-entry" data-update-notification="v4.50.6-proxy-autocomplete"><div class="nexus-update-entry-heading"><h3>Smarter URL bar with autocomplete</h3><span class="nexus-update-category-label is-quality-of-life">QUALITY OF LIFE</span></div><p>The URL bar completes sites you've visited and suggests Google searches as you type; use the arrow keys, Tab and Enter.</p></li>
+                        <li class="nexus-update-entry" data-update-notification="v4.50.6-proxy-popups-reload"><div class="nexus-update-entry-heading"><h3>Quieter popups and reload recovery</h3><span class="nexus-update-category-label is-bugfix">BUGFIX</span><span class="nexus-update-category-label is-quality-of-life">QUALITY OF LIFE</span></div><p>Proxy errors now use a small bottom popup instead of covering the page. It can retry the failed link or reload just that tab, then clears itself after six seconds.</p></li>
+                        <li class="nexus-update-entry" data-update-notification="v4.50.6-proxy-bookmark-titles"><div class="nexus-update-entry-heading"><h3>Bookmark title editing</h3><span class="nexus-update-category-label is-quality-of-life">QUALITY OF LIFE</span><span class="nexus-update-category-label is-minor">MINOR</span></div><p>Bookmark titles can now be edited directly on the New Tab page.</p></li>
+                    </ul>
+                </div>
+                <div class="nexus-update-release">
+                    <div class="nexus-update-version"><span>v4.49.0</span><span class="nexus-update-version-rule" aria-hidden="true"></span></div>
+                    <ul class="nexus-update-list">
+                        <li class="nexus-update-entry" data-update-notification="v4.49.0-proxy-error-inbox"><div class="nexus-update-entry-heading"><h3>Error inbox</h3><span class="nexus-update-category-label is-new-feature">NEW FEATURE</span><span class="nexus-update-category-label is-quality-of-life">QUALITY OF LIFE</span></div><p>Added error menu to get popups out of the way. Proxy messages no longer pop up over the page. They collect in an inbox next to Diagnostics: the button only appears when there is something in it, pulses until you open it, keeps a count, and each message has Dismiss and Diagnostics.</p></li>
+                        <li class="nexus-update-entry" data-update-notification="v4.49.0-proxy-history"><div class="nexus-update-entry-heading"><h3>Working back and forward</h3><span class="nexus-update-category-label is-bugfix">BUGFIX</span></div><p>Back and forward now keep a real per-tab history and re-open the page you came from. Both buttons turn dark grey and stop responding when there is nowhere to go.</p></li>
+                        <li class="nexus-update-entry" data-update-notification="v4.49.0-proxy-loading-game"><div class="nexus-update-entry-heading"><h3>Loading timer and Flappy</h3><span class="nexus-update-category-label is-new-feature">NEW FEATURE</span><span class="nexus-update-category-label is-quality-of-life">QUALITY OF LIFE</span></div><p>Added loading game to play during loading. Slow pages show a loading timer after four seconds, a gentle nudge after ten, and a floating bubble that opens an ASCII Flappy Bird while you wait. The game fades out and stops itself when the page arrives; a game tab opens from the controller icon any time.</p></li>
+                        <li class="nexus-update-entry" data-update-notification="v4.49.0-proxy-loading-bar"><div class="nexus-update-entry-heading"><h3>Added loading bar</h3><span class="nexus-update-category-label is-new-feature">NEW FEATURE</span><span class="nexus-update-category-label is-quality-of-life">QUALITY OF LIFE</span></div></li>
+                        <li class="nexus-update-entry" data-update-notification="v4.49.0-proxy-performance"><div class="nexus-update-entry-heading"><h3>Faster proxied pages</h3><span class="nexus-update-category-label is-bugfix">BUGFIX</span><span class="nexus-update-category-label is-quality-of-life">QUALITY OF LIFE</span></div><p>Fixed a bunch of performance issues with the proxy. The new-tab ASCII effect stops drawing while a proxied page is open, the post-load visibility check no longer walks and style-computes every node in the page, and diagnostics only refresh while the panel is open.</p></li>
+                        <li class="nexus-update-entry" data-update-notification="v4.49.0-proxy-search-shortcut"><div class="nexus-update-entry-heading"><h3>Proxy shortcut in the search bar</h3><span class="nexus-update-category-label is-quality-of-life">QUALITY OF LIFE</span></div><p>The DuckDuckGo badge on the homescreen is now the proxy icon and opens a proxy window on a fresh New Tab. It is a plain icon with no fill, border or focus ring.</p></li>
+                        <li class="nexus-update-entry" data-update-notification="v4.49.0-proxy-typewriter-ascii"><div class="nexus-update-entry-heading"><h3>Flappy in a real typewriter font</h3><span class="nexus-update-category-label is-bugfix">BUGFIX</span></div><p>The ASCII bird, pipes, score and messages now use the bundled Monospace Typewriter face on every part of the game, and the game measures that font's real character width so the sprites line up exactly.</p></li>
+                    </ul>
+                </div>
+                <div class="nexus-update-release">
+                    <div class="nexus-update-version"><span>v4.48.6</span><span class="nexus-update-version-rule" aria-hidden="true"></span></div>
+                    <ul class="nexus-update-list">
+                        <li class="nexus-update-entry" data-update-notification="v4.48.6-proxy-blank-frame-detection"><div class="nexus-update-entry-heading"><h3>Blank frame detection</h3><span class="nexus-update-category-label is-bugfix">BUGFIX</span></div><p>OH MY FRICKING GOD IT WORKS!!! YAY!!! ONLY 7 HOURS OF WORK :D 🥳🎉💃</p></li>
+                        <li class="nexus-update-entry" data-update-notification="v4.48.6-proxy-no-false-transport-drop"><div class="nexus-update-entry-heading"><h3>No more false transport drops</h3><span class="nexus-update-category-label is-bugfix">BUGFIX</span></div><p>Removed the background relay poll that could say &quot;Proxy transport dropped&quot; while the open relay was still fine. A relay is now tested only after a page actually fails, needs two missed handshakes before it is replaced, and never blocks the retry.</p></li>
+                        <li class="nexus-update-entry" data-update-notification="v4.48.6-proxy-slow-network-patience"><div class="nexus-update-entry-heading"><h3>Slow-network patience</h3><span class="nexus-update-category-label is-bugfix">BUGFIX</span></div><p>The worker waits up to 8 seconds for the proxy controller before showing its retry page, wakes a controller that has not registered yet during a slow boot, and gives up on a hung request after 25 seconds so an error can appear instead of a page that never finishes.</p></li>
+                        <li class="nexus-update-entry" data-update-notification="v4.48.6-proxy-diagnostics-paint"><div class="nexus-update-entry-heading"><h3>Diagnostics show what the frame shows</h3><span class="nexus-update-category-label is-quality-of-life">QUALITY OF LIFE</span></div><p>The Diag panel now reports the frame's visible text, href, size, computed display/visibility/opacity, the element covering it and whether html/body are hidden. The tab icon is fetched from Google directly, so it can appear even when the proxied page is blank.</p></li>
+                    </ul>
+                </div>
+                <div class="nexus-update-release">
+                    <div class="nexus-update-version"><span>v4.48.5</span><span class="nexus-update-version-rule" aria-hidden="true"></span></div>
+                    <ul class="nexus-update-list">
+                        <li class="nexus-update-entry" data-update-notification="v4.48.5-proxy-status"><div class="nexus-update-entry-heading"><h3>Proxy status</h3></div><p>Proxy may not work, trying to fix</p></li>
+                        <li class="nexus-update-entry" data-update-notification="v4.48.5-proxy-runtime-fallback"><div class="nexus-update-entry-heading"><h3>Proxy runtime recovery</h3><span class="nexus-update-category-label is-bugfix">BUGFIX</span></div><p>It seems the proxy did not work. Added extra sources and fallbacks to potentially fix the issue... POTENTIALLY</p></li>
+                        <li class="nexus-update-entry" data-update-notification="v4.48.5-proxy-blocked-asset-fallbacks"><div class="nexus-update-entry-heading"><h3>Blocked proxy assets</h3><span class="nexus-update-category-label is-potential-fix">POTENTIAL FIX</span></div><p>Runtime files that stall or 404 now load from a CDN mirror, and a classroom filter's automated probe gets a plain page instead of the proxy.</p></li>
+                        <li class="nexus-update-entry" data-update-notification="v4.48.5-proxy-startup-navigation-recovery"><div class="nexus-update-entry-heading"><h3>Startup &amp; navigation recovery</h3><span class="nexus-update-category-label is-potential-fix">POTENTIAL FIX</span></div><p>Black screens now turn into a visible error with Retry: a 22-second startup guard, an 18-second watchdog for pages that never load, and a transport health check that spots a dead relay and switches to another one when you retry.</p></li>
+                        <li class="nexus-update-entry" data-update-notification="v4.48.5-proxy-diagnostics-panel"><div class="nexus-update-entry-heading"><h3>Proxy diagnostics</h3><span class="nexus-update-category-label is-quality-of-life">QUALITY OF LIFE</span></div><p>Added a temporary Diag button to the proxy bar that opens a panel with the mode, service worker, relay, transport health, frame state and recent events, plus a Copy report button. The icon highlights with a subtle circle while the panel is open.</p></li>
+                        <li class="nexus-update-entry" data-update-notification="v4.48.5-proxy-more-fixes"><div class="nexus-update-entry-heading"><h3>More potential fixes incoming</h3><span class="nexus-update-category-label is-potential-fix">POTENTIAL FIX</span></div><p>These are fallbacks around the filter, not a proven bypass, so they still need a run on the managed Chromebook to see which one gets through.</p></li>
+                    </ul>
+                </div>
+                <div class="nexus-update-release">
+                    <div class="nexus-update-version"><span>v4.48.3</span><span class="nexus-update-version-rule" aria-hidden="true"></span></div>
+                    <ul class="nexus-update-list">
+                        <li class="nexus-update-entry" data-update-notification="v4.48.3-proxy-chromebook-loading-fix"><div class="nexus-update-entry-heading"><h3>Chromebook &amp; low-end startup tuning</h3><span class="nexus-update-category-label is-bugfix">BUGFIX</span></div><p>The Service Worker activates without waiting for game caches, serves core proxy runtime files cache-first, and defers loading the heavy adblock rulebook.</p></li>
+                        <li class="nexus-update-entry" data-update-notification="v4.48.3-proxy-variable-transition"><div class="nexus-update-entry-heading"><h3>Variable loading transition &amp; tab spinner</h3><span class="nexus-update-category-label is-quality-of-life">QUALITY OF LIFE</span></div><p>Replaced the hardcoded 1-second proxy transition timer with a live check that keeps the loading screen visible until the redirect starts, and shows the loading spinner in the tab favicon until the proxied page finishes loading.</p></li>
+                        <li class="nexus-update-entry" data-update-notification="v4.48.3-proxy-keybinds"><div class="nexus-update-entry-heading"><h3>Proxy keyboard shortcuts</h3><span class="nexus-update-category-label is-new-feature">NEW FEATURE</span></div><p>Added keyboard shortcuts inside the proxy (including while focused on a proxied page): <code>Alt+T</code> opens a new tab, <code>Alt+W</code> closes the active tab, and <code>Alt+`</code> toggles auto-hiding the top toolbar.</p></li>
+                    </ul>
+                </div>
+                <div class="nexus-update-release">
+                    <div class="nexus-update-version"><span>v4.48.2</span><span class="nexus-update-version-rule" aria-hidden="true"></span></div>
+                    <ul class="nexus-update-list">
+                        <li class="nexus-update-entry" data-update-notification="v4.48.2-proxy-youtube-http2-fix"><div class="nexus-update-entry-heading"><h3>YouTube &amp; HTTP/2 proxy fix</h3><span class="nexus-update-category-label is-bugfix">BUGFIX</span></div><p>Fixed an HTTP/2 protocol error in the proxy transport that prevented YouTube and other strict HTTP/2 sites from loading. Requests now sanitize HTTP/2-incompatible headers and automatically fall back to HTTP/1.1 when an HTTP/2 stream reset occurs.</p></li>
+                    </ul>
+                </div>
+                <div class="nexus-update-release">
+                    <div class="nexus-update-version"><span>v4.48.1</span><span class="nexus-update-version-rule" aria-hidden="true"></span></div>
+                    <ul class="nexus-update-list">
+                        <li class="nexus-update-entry" data-update-notification="v4.48.1-proxy-homescreen-integration"><div class="nexus-update-entry-heading"><h3>Proxy integrated into homescreen</h3><span class="nexus-update-category-label is-major">MAJOR</span><span class="nexus-update-category-label is-quality-of-life">QUALITY OF LIFE</span><span class="nexus-update-category-label is-style">STYLE</span></div><p>Moved the proxy search bar to home screen and the adblock button too. Makes the homescreen more integrated with the proxy functionality so it's more of a core part of the UI. Also nobody clicked on the old proxy, so I had to do something 😭</p></li>
+                    </ul>
+                </div>
+                <div class="nexus-update-release">
+                    <div class="nexus-update-version"><span>v4.48.0</span><span class="nexus-update-version-rule" aria-hidden="true"></span></div>
+                    <ul class="nexus-update-list">
+                        <li class="nexus-update-entry" data-update-notification="v4.48.0-proxy-redesign"><div class="nexus-update-entry-heading"><h3>New Nexus Proxy</h3><span class="nexus-update-category-label is-major">MAJOR</span><span class="nexus-update-category-label is-new-feature">NEW FEATURE</span><span class="nexus-update-category-label is-style">STYLE</span></div><p>Replaced GUST with a self-hosted, dual-engine Nexus Proxy powered by Scramjet and Ultraviolet over Wisp. Includes multi-tab browsing with wheel scrolling, a New Tab page with bookmarks, an auto-hiding toolbar mode, and full support for your Nexus theme and font preferences while preserving New Tab cloaking. W proxy in the chat???</p></li>
+                    </ul>
+                </div>
+            </section>
+            <section id="nexus-updates-panel-chat" class="nexus-updates-panel" role="tabpanel" aria-labelledby="nexus-updates-tab-chat" data-update-panel="chat" hidden>
+                <div class="nexus-update-release">
+                    <div class="nexus-update-version"><span>v4.46.22</span><span class="nexus-update-version-rule" aria-hidden="true"></span></div>
+                    <ul class="nexus-update-list"><li class="nexus-update-entry" data-update-notification="v4.46.22-chat-message-loading-limits"><div class="nexus-update-entry-heading"><h3>Group message loading limits</h3><span class="nexus-update-category-label is-bugfix">BUGFIX</span><span class="nexus-update-category-label is-quality-of-life">QUALITY OF LIFE</span></div><p>Added message loading limits to decrease the amount of messages loaded at once in a group. Allows for faster loading.</p></li></ul>
+                </div>
+                <div class="nexus-update-release">
+                    <div class="nexus-update-version"><span>v4.45.5</span><span class="nexus-update-version-rule" aria-hidden="true"></span></div>
+                    <ul class="nexus-update-list"><li class="nexus-update-entry"><div class="nexus-update-entry-heading"><h3>Group chats</h3><span class="nexus-update-category-label is-major">MAJOR</span><span class="nexus-update-category-label is-new-feature">NEW FEATURE</span><span class="nexus-update-category-label is-quality-of-life">QUALITY OF LIFE</span></div><p>Create or join group chats and keep message history saved.</p></li></ul>
+                </div>
+                <div class="nexus-update-release">
+                    <div class="nexus-update-version"><span>v4.0</span><span class="nexus-update-version-rule" aria-hidden="true"></span></div>
+                    <ul class="nexus-update-list"><li class="nexus-update-entry"><div class="nexus-update-entry-heading"><h3>Group chat launch</h3><span class="nexus-update-category-label is-new-feature">NEW FEATURE</span><span class="nexus-update-category-label is-quality-of-life">QUALITY OF LIFE</span></div><p>Added group chats with saved history.</p></li></ul>
+                </div>
+            </section>
+            <section id="nexus-updates-panel-media" class="nexus-updates-panel nexus-updates-empty" role="tabpanel" aria-labelledby="nexus-updates-tab-media" data-update-panel="media" hidden>No updates in this section yet.</section>
+            <section id="nexus-updates-panel-help" class="nexus-updates-panel" role="tabpanel" aria-labelledby="nexus-updates-tab-help" data-update-panel="help" hidden>
+                <div class="nexus-update-release">
+                    <div class="nexus-update-version"><span>v4.45.6</span><span class="nexus-update-version-rule" aria-hidden="true"></span></div>
+                    <ul class="nexus-update-list"><li class="nexus-update-entry" data-update-notification="v4.45.6-help-nexus-updates"><div class="nexus-update-entry-heading"><h3>Nexus Updates</h3><span class="nexus-update-category-label is-new-feature">NEW FEATURE</span><span class="nexus-update-category-label is-quality-of-life">QUALITY OF LIFE</span></div><p>Release notes are now organized by home-screen section, with unread counts that take you directly to the relevant updates.</p></li></ul>
+                </div>
+                <div class="nexus-update-release">
+                    <div class="nexus-update-version"><span>v4.0</span><span class="nexus-update-version-rule" aria-hidden="true"></span></div>
+                    <ul class="nexus-update-list"><li class="nexus-update-entry"><div class="nexus-update-entry-heading"><h3>Tutorial and help</h3><span class="nexus-update-category-label is-new-feature">NEW FEATURE</span><span class="nexus-update-category-label is-quality-of-life">QUALITY OF LIFE</span></div><p>Added a new tutorial menu and began building the Help section.</p></li></ul>
+                </div>
+            </section>
+            <section id="nexus-updates-panel-misc" class="nexus-updates-panel" role="tabpanel" aria-labelledby="nexus-updates-tab-misc" data-update-panel="misc" hidden>
+                <div class="nexus-update-release">
+                    <div class="nexus-update-version"><span>v4.59.4</span><span class="nexus-update-version-rule" aria-hidden="true"></span></div>
+                    <ul class="nexus-update-list">
+                        <li class="nexus-update-entry" data-update-notification="v4.59.4-misc-gambling"><div class="nexus-update-entry-heading"><h3>gambling. I added gambling.</h3><span class="nexus-update-category-label is-major">MAJOR</span></div><p>You can get a few things from this. You can get N-Coins, the N-Token (yes, I blatantly copied the Pirate token, so what?) and more. Or you can just get a gambling addiction. That part's up to you. :D</p></li>
+                        <li class="nexus-update-entry" data-update-notification="v4.59.4-loot-manual-open-all"><div class="nexus-update-entry-heading"><h3>Open All, by hand</h3><span class="nexus-update-category-label is-bugfix">BUGFIX</span><span class="nexus-update-category-label is-quality-of-life">QUALITY OF LIFE</span></div><p>Open All now drops a closed crate and waits for your click, then plays the same settle, squish, drop and reveal sequence as a regular crate. Its gray rarity backdrop stays behind the reward rows instead of disappearing.</p></li>
+                        <li class="nexus-update-entry" data-update-notification="v4.59.4-loot-gapped-rows"><div class="nexus-update-entry-heading"><h3>Gapped loot rows</h3><span class="nexus-update-category-label is-style">STYLE</span></div><p>Reward rows and the stats footer now have a single 2.5px gap, matching the panel and button borders, instead of each band drawing its own inset outline.</p></li>
+                        <li class="nexus-update-entry" data-update-notification="v4.59.4-loot-smooth-reveals"><div class="nexus-update-entry-heading"><h3>Smoother loot reveals</h3><span class="nexus-update-category-label is-bugfix">BUGFIX</span><span class="nexus-update-category-label is-quality-of-life">QUALITY OF LIFE</span></div><p>Reward fades now settle cleanly even when a frame is delayed, and image decoding can no longer leave a chest caught between closed and open.</p></li>
+                    </ul>
+                </div>
+                <div class="nexus-update-release">
+                    <div class="nexus-update-version"><span>v4.58.2</span><span class="nexus-update-version-rule" aria-hidden="true"></span></div>
+                    <ul class="nexus-update-list">
+                        <li class="nexus-update-entry" data-update-notification="v4.58.2-misc-rarity-hold"><div class="nexus-update-entry-heading"><h3>Rarity color stays</h3><span class="nexus-update-category-label is-bugfix">BUGFIX</span></div><p>After a crate opens, its rarity color now stays solid behind the reward until Continue or Next is pressed, then fades out instead of vanishing.</p></li>
+                        <li class="nexus-update-entry" data-update-notification="v4.58.2-misc-open-all-fade"><div class="nexus-update-entry-heading"><h3>Open All fade</h3><span class="nexus-update-category-label is-bugfix">BUGFIX</span></div><p>The Open All menu now fades away when Continue is pressed.</p></li>
+                    </ul>
+                </div>
+                <div class="nexus-update-release">
+                    <div class="nexus-update-version"><span>v4.58.1</span><span class="nexus-update-version-rule" aria-hidden="true"></span></div>
+                    <ul class="nexus-update-list">
+                        <li class="nexus-update-entry" data-update-notification="v4.58.1-misc-crate-backdrop"><div class="nexus-update-entry-heading"><h3>Continuous crate backdrop</h3><span class="nexus-update-category-label is-bugfix">BUGFIX</span></div><p>The dark layer now stays in place from the moment a crate is bought until it lands, so the shop no longer flashes light mid-purchase. Rarity colors expand fully opaque and fade once the crate is open.</p></li>
+                        <li class="nexus-update-entry" data-update-notification="v4.58.1-misc-open-all-solid"><div class="nexus-update-entry-heading"><h3>Solid Open All reveal</h3><span class="nexus-update-category-label is-bugfix">BUGFIX</span></div><p>Open All now plays the regular crate-opening animation. The chest and its gray fill stay solid while it expands instead of losing opacity during the image swap.</p></li>
+                        <li class="nexus-update-entry" data-update-notification="v4.58.1-misc-crate-stats"><div class="nexus-update-entry-heading"><h3>Aligned crate stats</h3><span class="nexus-update-category-label is-style">STYLE</span></div><p>The N-coin economy figure now sits on the same vertical line as Crates opened.</p></li>
+                    </ul>
+                </div>
+                <div class="nexus-update-release">
+                    <div class="nexus-update-version"><span>v4.58.0</span><span class="nexus-update-version-rule" aria-hidden="true"></span></div>
+                    <ul class="nexus-update-list">
+                        <li class="nexus-update-entry" data-update-notification="v4.58.0-misc-daily-drop"><div class="nexus-update-entry-heading"><h3>Daily Crate drops in</h3><span class="nexus-update-category-label is-new-feature">NEW FEATURE</span><span class="nexus-update-category-label is-quality-of-life">QUALITY OF LIFE</span></div><p>The Daily Crate no longer lives in the Loot Crates menu. Once a day it drops onto the home screen without warning after the welcome flow and tutorial are complete, with a fading Daily Loot Crate! label above it.</p></li>
+                        <li class="nexus-update-entry" data-update-notification="v4.58.0-misc-open-all-economy"><div class="nexus-update-entry-heading"><h3>Open All economy</h3><span class="nexus-update-category-label is-new-feature">NEW FEATURE</span></div><p>Open All stats now show the net N-coin change beside Crates opened: the full crate cost first, then each revealed reward added live, ending in the true total.</p></li>
+                        <li class="nexus-update-entry" data-update-notification="v4.58.0-misc-crate-reveal"><div class="nexus-update-entry-heading"><h3>Reliable crate reveal</h3><span class="nexus-update-category-label is-bugfix">BUGFIX</span></div><p>Buying crates from the menu now reliably shows the falling chest instead of leaving a dark, shaking scene.</p></li>
+                        <li class="nexus-update-entry" data-update-notification="v4.58.0-misc-welcome-guard"><div class="nexus-update-entry-heading"><h3>Welcome and tutorial guard</h3><span class="nexus-update-category-label is-bugfix">BUGFIX</span></div><p>Clicking the dim area beside the welcome flow or tutorial no longer backs out of it; use the on-screen controls to continue.</p></li>
+                        <li class="nexus-update-entry" data-update-notification="v4.58.0-misc-open-all-style"><div class="nexus-update-entry-heading"><h3>Open All readability</h3><span class="nexus-update-category-label is-style">STYLE</span><span class="nexus-update-category-label is-bugfix">BUGFIX</span></div><p>Open All uses the same transparent theme glass as Next, and the right-side summary text no longer carries shadows or clips descenders.</p></li>
+                    </ul>
+                </div>
+                <div class="nexus-update-release">
+                    <div class="nexus-update-version"><span>v4.57.0</span><span class="nexus-update-version-rule" aria-hidden="true"></span></div>
+                    <ul class="nexus-update-list">
+                        <li class="nexus-update-entry" data-update-notification="v4.57.0-misc-open-all-layout"><div class="nexus-update-entry-heading"><h3>Open All rows</h3><span class="nexus-update-category-label is-new-feature">NEW FEATURE</span><span class="nexus-update-category-label is-quality-of-life">QUALITY OF LIFE</span></div><p>Open All fits nine reward rows plus one fixed stats and Continue row, grows the rows for smaller batches, and scrolls in step with the reveal delay once a batch is larger than nine.</p></li>
+                        <li class="nexus-update-entry" data-update-notification="v4.57.0-misc-crate-polish"><div class="nexus-update-entry-heading"><h3>Crate polish</h3><span class="nexus-update-category-label is-quality-of-life">QUALITY OF LIFE</span></div><p>Open All now fades in with Next, the crate can be opened from anywhere on the scene and always lands, and the dark scrim matches the shop.</p></li>
+                    </ul>
+                </div>
+                <div class="nexus-update-release">
+                    <div class="nexus-update-version"><span>v4.56.0</span><span class="nexus-update-version-rule" aria-hidden="true"></span></div>
+                    <ul class="nexus-update-list">
+                        <li class="nexus-update-entry" data-update-notification="v4.56.0-misc-open-all"><div class="nexus-update-entry-heading"><h3>Open All</h3><span class="nexus-update-category-label is-new-feature">NEW FEATURE</span><span class="nexus-update-category-label is-quality-of-life">QUALITY OF LIFE</span></div><p>Open All in the shop and crate screen shows one gray chest reveal, then compact rarity rows with a screen shake every 0.25s.</p></li>
+                        <li class="nexus-update-entry" data-update-notification="v4.56.0-misc-daily-crate"><div class="nexus-update-entry-heading"><h3>Daily Crate</h3><span class="nexus-update-category-label is-new-feature">NEW FEATURE</span></div><p>A free Daily Crate sits left of the Loot Crates title, opens one crate per day, and says Open one tomorrow! after that.</p></li>
+                        <li class="nexus-update-entry" data-update-notification="v4.56.0-misc-crate-qol"><div class="nexus-update-entry-heading"><h3>Crate shop quality of life</h3><span class="nexus-update-category-label is-quality-of-life">QUALITY OF LIFE</span></div><p>Double-click the amount for an exact count, Min/Max grey out when unavailable, the opening background is fully opaque, Loot Crates follows the theme, and Background moved beside Theme.</p></li>
+                        <li class="nexus-update-entry" data-update-notification="v4.56.0-misc-token-background"><div class="nexus-update-entry-heading"><h3>Seamless token rainbow</h3><span class="nexus-update-category-label is-style">STYLE</span></div><p>The N-Token background is now a continuous animated gradient with no tiled-image seam.</p></li>
+                    </ul>
+                </div>
+                <div class="nexus-update-release">
+                    <div class="nexus-update-version"><span>v4.55.0</span><span class="nexus-update-version-rule" aria-hidden="true"></span></div>
+                    <ul class="nexus-update-list">
+                        <li class="nexus-update-entry" data-update-notification="v4.55.0-misc-loot-crates"><div class="nexus-update-entry-heading"><h3>Loot Crates overhaul</h3><span class="nexus-update-category-label is-new-feature">NEW FEATURE</span><span class="nexus-update-category-label is-style">STYLE</span><span class="nexus-update-category-label is-quality-of-life">QUALITY OF LIFE</span></div><p>Bigger shop, Max quantity, a 60%-smaller crate, clean text controls, a dark reward scene, a slower N-Token rainbow, and glass Next/Continue buttons.</p></li>
+                        <li class="nexus-update-entry" data-update-notification="v4.55.0-misc-loot-shop-polish"><div class="nexus-update-entry-heading"><h3>Shop polish</h3><span class="nexus-update-category-label is-style">STYLE</span><span class="nexus-update-category-label is-quality-of-life">QUALITY OF LIFE</span></div><p>Header beside the balance, live quantity pricing, borderless underlined controls, a transparent breathing crate, preloaded art, and the horizontal insufficient-funds shake.</p></li>
+                        <li class="nexus-update-entry" data-update-notification="v4.55.0-misc-multi-crates"><div class="nexus-update-entry-heading"><h3>Multi-crate runs</h3><span class="nexus-update-category-label is-new-feature">NEW FEATURE</span><span class="nexus-update-category-label is-quality-of-life">QUALITY OF LIFE</span></div><p>Next shows progress like 3/5, contracts the scene between crates, and reveals each reward 0.3s after the chest opens.</p></li>
+                        <li class="nexus-update-entry" data-update-notification="v4.55.0-misc-loot-rewards"><div class="nexus-update-entry-heading"><h3>Gambling rewards</h3><span class="nexus-update-category-label is-new-feature">NEW FEATURE</span><span class="nexus-update-category-label is-quality-of-life">QUALITY OF LIFE</span></div><p>Duplicates pay N-coins, coin drops use rarity art and bottom-heavy ranges, and reward text is now 150 phrases plus the N-Token line.</p></li>
+                        <li class="nexus-update-entry" data-update-notification="v4.55.0-misc-ncoins-widget"><div class="nexus-update-entry-heading"><h3>N-coins widget</h3><span class="nexus-update-category-label is-style">STYLE</span><span class="nexus-update-category-label is-quality-of-life">QUALITY OF LIFE</span></div><p>The widget is 2×1, abbreviates K/M/B/T/Q, rounds down instead of up, and shows Too many!!! above 1e18.</p></li>
+                    </ul>
+                </div>
+                <div class="nexus-update-release">
+                    <div class="nexus-update-version"><span>v4.52.1</span><span class="nexus-update-version-rule" aria-hidden="true"></span></div>
+                    <ul class="nexus-update-list">
+                        <li class="nexus-update-entry" data-update-notification="v4.52.1-misc-performance-mode"><div class="nexus-update-entry-heading"><h3>Performance Mode is now permanent</h3><span class="nexus-update-category-label is-major">MAJOR</span><span class="nexus-update-category-label is-quality-of-life">QUALITY OF LIFE</span></div><p>The switch is gone because the work is always on. HOLY BARS 🔥🔥🔥</p></li>
+                        <li class="nexus-update-entry" data-update-notification="v4.52.1-misc-no-frosted-glass"><div class="nexus-update-entry-heading"><h3>No more frosted glass</h3><span class="nexus-update-category-label is-style">STYLE</span></div><p>The blur effect is replaced now with solid layers. That was so unnecessary imo, wow I was stupid for keeping that</p></li>
+                        <li class="nexus-update-entry" data-update-notification="v4.52.1-misc-video-removed"><div class="nexus-update-entry-heading"><h3>The background video is gone</h3><span class="nexus-update-category-label is-quality-of-life">QUALITY OF LIFE</span></div><p>Looping home video has been replaced with the "performance mode" background. TBH it looked better anyway, but this is just to fix unnecessary buttons and resource usage.</p></li>
+                        <li class="nexus-update-entry" data-update-notification="v4.52.1-misc-smaller-downloads"><div class="nexus-update-entry-heading"><h3>Pages weigh NOTHING now</h3><span class="nexus-update-category-label is-major">MAJOR</span><span class="nexus-update-category-label is-quality-of-life">QUALITY OF LIFE</span></div><p>The main images Nexus used went from about 5 MB in total to about 0.6 MB. The interface font ALONE dropped from 3.7 MB to 118 KB. NOW THAT'S A LOT OF DAMAGE!!!!!!</p></li>
+                        <li class="nexus-update-entry" data-update-notification="v4.52.1-misc-cached-shell"><div class="nexus-update-entry-heading"><h3>Repeat visits skip the network</h3><span class="nexus-update-category-label is-new-feature">NEW FEATURE</span><span class="nexus-update-category-label is-quality-of-life">QUALITY OF LIFE</span></div><p>A service worker caches stuff, so if you leave and then come back, you won't have a long wait for it to load.</p></li>
+                    </ul>
+                </div>
+                <div class="nexus-update-release">
+                    <div class="nexus-update-version"><span>v4.50.6</span><span class="nexus-update-version-rule" aria-hidden="true"></span></div>
+                    <ul class="nexus-update-list">
+                        <li class="nexus-update-entry" data-update-notification="v4.50.6-misc-style-parity"><div class="nexus-update-entry-heading"><h3>Styling parity with the Nexus version</h3><span class="nexus-update-category-label is-style">STYLE</span></div></li>
+                    </ul>
+                </div>
+                <div class="nexus-update-release">
+                    <div class="nexus-update-version"><span>v4.47.4</span><span class="nexus-update-version-rule" aria-hidden="true"></span></div>
+                    <ul class="nexus-update-list">
+                        <li class="nexus-update-entry" data-update-notification="v4.47.4-misc-home-title-font"><div class="nexus-update-entry-heading"><h3>Home screen Nexus title font</h3><span class="nexus-update-category-label is-style">STYLE</span></div><p>Replaced the center home screen logo image with bold text rendered in the Romes font, and moved the greeting comma directly into the title.</p></li>
+                    </ul>
+                </div>
+                <div class="nexus-update-release">
+                    <div class="nexus-update-version"><span>v4.46.25</span><span class="nexus-update-version-rule" aria-hidden="true"></span></div>
+                    <ul class="nexus-update-list">
+                        <li class="nexus-update-entry" data-update-notification="v4.46.25-misc-widget-resize-positions"><div class="nexus-update-entry-heading"><h3>Widget positions on resize</h3><span class="nexus-update-category-label is-quality-of-life">QUALITY OF LIFE</span></div><p>Kept widgets anchored to their saved positions when the browser window is resized or toggled between fullscreen and windowed mode.</p></li>
+                        <li class="nexus-update-entry" data-update-notification="v4.46.25-misc-online-users-all-pages"><div class="nexus-update-entry-heading"><h3>Online user count coverage</h3><span class="nexus-update-category-label is-bugfix">BUGFIX</span></div><p>Kept users counted across Nexus pages, including the fullscreen game standby page, when the Active Users widget is enabled.</p></li>
+                    </ul>
+                </div>
+                <div class="nexus-update-release">
+                    <div class="nexus-update-version"><span>v4.46.22</span><span class="nexus-update-version-rule" aria-hidden="true"></span></div>
+                    <ul class="nexus-update-list"><li class="nexus-update-entry" data-update-notification="v4.46.22-misc-online-users-widget"><div class="nexus-update-entry-heading"><h3>Online Users widget</h3><span class="nexus-update-category-label is-bugfix">BUGFIX</span></div><p>Fixed a rare bug where Online Users widget using computer resources when it wasn't even on screen, and not working when it was on screen.</p></li></ul>
+                </div>
+                <div class="nexus-update-release">
+                    <div class="nexus-update-version"><span>v4.46.21</span><span class="nexus-update-version-rule" aria-hidden="true"></span></div>
+                    <ul class="nexus-update-list"><li class="nexus-update-entry" data-update-notification="v4.46.21-misc-home-widgets"><div class="nexus-update-entry-heading"><h3>Homescreen widgets</h3><span class="nexus-update-category-label is-new-feature">NEW FEATURE</span><span class="nexus-update-category-label is-quality-of-life">QUALITY OF LIFE</span></div><p>Added a snap-to-grid widget editor with movable homescreen pills, a Performance Mode toggle, and an animated theme toggle.</p></li></ul>
+                </div>
+                <div class="nexus-update-release">
+                    <div class="nexus-update-version"><span>v4.45.20</span><span class="nexus-update-version-rule" aria-hidden="true"></span></div>
+                    <ul class="nexus-update-list"><li class="nexus-update-entry" data-update-notification="v4.45.20-misc-updates-glass-effect"><div class="nexus-update-entry-heading"><h3>Updates panel glass effect</h3><span class="nexus-update-category-label is-style">STYLE</span></div><p>Added a subtle blur behind the Nexus Updates panel and increased its transparency in both themes.</p></li></ul>
+                </div>
+                <div class="nexus-update-release">
+                    <div class="nexus-update-version"><span>v4.45.19</span><span class="nexus-update-version-rule" aria-hidden="true"></span></div>
+                    <ul class="nexus-update-list"><li class="nexus-update-entry" data-update-notification="v4.45.19-misc-updates-modal-translucency"><div class="nexus-update-entry-heading"><h3>Updates panel translucency</h3><span class="nexus-update-category-label is-style">STYLE</span></div><p>Made the Nexus Updates panel slightly translucent in both color themes.</p></li></ul>
+                </div>
+                <div class="nexus-update-release">
+                    <div class="nexus-update-version"><span>v4.45.18</span><span class="nexus-update-version-rule" aria-hidden="true"></span></div>
+                    <ul class="nexus-update-list"><li class="nexus-update-entry" data-update-notification="v4.45.18-misc-pill-outline-color"><div class="nexus-update-entry-heading"><h3>Status pill outline color</h3><span class="nexus-update-category-label is-style">STYLE</span></div><p>Matched the version, active-user, time, and date pill outlines to #3c393d.</p></li></ul>
+                </div>
+                <div class="nexus-update-release">
+                    <div class="nexus-update-version"><span>v4.45.17</span><span class="nexus-update-version-rule" aria-hidden="true"></span></div>
+                    <ul class="nexus-update-list"><li class="nexus-update-entry" data-update-notification="v4.45.17-misc-home-pills"><div class="nexus-update-entry-heading"><h3>Home-screen pills and settings</h3><span class="nexus-update-category-label is-quality-of-life">QUALITY OF LIFE</span><span class="nexus-update-category-label is-style">STYLE</span></div><p>Kept update notifications on the version pill, matched the time and active-user pill outlines, added individual time and date pills, removed the Dev Mode dot and Live User Tracking controls, and consolidated Settings to one Performance Mode toggle.</p></li></ul>
+                </div>
+                <div class="nexus-update-release">
+                    <div class="nexus-update-version"><span>v4.45.16</span><span class="nexus-update-version-rule" aria-hidden="true"></span></div>
+                    <ul class="nexus-update-list"><li class="nexus-update-entry" data-update-notification="v4.45.16-misc-selected-tab-expand"><div class="nexus-update-entry-heading"><h3>Expandable section tabs</h3><span class="nexus-update-category-label is-style">STYLE</span></div><p>Kept tab icons at full brightness, expanded the selected tab to show its name, added Nexus with the current version to the header, and moved the Updates launcher into the bottom-right version pill.</p></li></ul>
+                </div>
+                <div class="nexus-update-release">
+                    <div class="nexus-update-version"><span>v4.45.15</span><span class="nexus-update-version-rule" aria-hidden="true"></span></div>
+                    <ul class="nexus-update-list"><li class="nexus-update-entry" data-update-notification="v4.45.15-misc-uppercase-badge-labels"><div class="nexus-update-entry-heading"><h3>Badge label capitalization</h3><span class="nexus-update-category-label is-style">STYLE</span></div><p>Changed New Feature and Potential Fix labels to all caps for consistency.</p></li></ul>
+                </div>
+                <div class="nexus-update-release">
+                    <div class="nexus-update-version"><span>v4.45.14</span><span class="nexus-update-version-rule" aria-hidden="true"></span></div>
+                    <ul class="nexus-update-list"><li class="nexus-update-entry" data-update-notification="v4.45.14-misc-tab-outline-color"><div class="nexus-update-entry-heading"><h3>Inactive tab outline color</h3><span class="nexus-update-category-label is-style">STYLE</span></div><p>Set inactive Nexus Updates tab outlines to #8a8594 in both themes.</p></li></ul>
+                </div>
+                <div class="nexus-update-release">
+                    <div class="nexus-update-version"><span>v4.45.13</span><span class="nexus-update-version-rule" aria-hidden="true"></span></div>
+                    <ul class="nexus-update-list"><li class="nexus-update-entry" data-update-notification="v4.45.13-misc-new-update-badges"><div class="nexus-update-entry-heading"><h3>New update badge types</h3><span class="nexus-update-category-label is-style">STYLE</span></div><p>Added New feature and Potential Fix badges to distinguish feature launches from tentative repairs.</p></li></ul>
+                </div>
+                <div class="nexus-update-release">
+                    <div class="nexus-update-version"><span>v4.45.12</span><span class="nexus-update-version-rule" aria-hidden="true"></span></div>
+                    <ul class="nexus-update-list"><li class="nexus-update-entry" data-update-notification="v4.45.12-misc-header-contrast"><div class="nexus-update-entry-heading"><h3>Header icon outline and red accents</h3><span class="nexus-update-category-label is-style">STYLE</span></div><p>Darkened inactive tab outlines and matched the NEW and Requests/Concerns red to notification badges.</p></li></ul>
+                </div>
+                <div class="nexus-update-release">
+                    <div class="nexus-update-version"><span>v4.45.11</span><span class="nexus-update-version-rule" aria-hidden="true"></span></div>
+                    <ul class="nexus-update-list"><li class="nexus-update-entry" data-update-notification="v4.45.11-misc-update-categories"><div class="nexus-update-entry-heading"><h3>Update note labels</h3><span class="nexus-update-category-label is-style">STYLE</span></div><p>Added concise bugfix, quality-of-life, and style badges to update notes, and refined the NEW and Requests/Concerns pills.</p></li></ul>
+                </div>
+                <div class="nexus-update-release">
+                    <div class="nexus-update-version"><span>v4.45.10</span><span class="nexus-update-version-rule" aria-hidden="true"></span></div>
+                    <ul class="nexus-update-list"><li class="nexus-update-entry" data-update-notification="v4.45.10-misc-update-interactions"><div class="nexus-update-entry-heading"><h3>Updates panel interactions</h3><span class="nexus-update-category-label is-quality-of-life">QUALITY OF LIFE</span><span class="nexus-update-category-label is-style">STYLE</span></div><p>Added icon hover and press motion, stronger selected-tab contrast, and automatic NEW labels for recent releases.</p></li></ul>
+                </div>
+                <div class="nexus-update-release">
+                    <div class="nexus-update-version"><span>v4.45.9</span><span class="nexus-update-version-rule" aria-hidden="true"></span></div>
+                    <ul class="nexus-update-list"><li class="nexus-update-entry" data-update-notification="v4.45.9-misc-request-link"><div class="nexus-update-entry-heading"><h3>Requests/Concerns link</h3><span class="nexus-update-category-label is-style">STYLE</span></div><p>Made the form link red in both themes and slightly larger for easier reading.</p></li></ul>
+                </div>
+                <div class="nexus-update-release">
+                    <div class="nexus-update-version"><span>v4.45.8</span><span class="nexus-update-version-rule" aria-hidden="true"></span></div>
+                    <ul class="nexus-update-list"><li class="nexus-update-entry" data-update-notification="v4.45.8-misc-updates-theme"><div class="nexus-update-entry-heading"><h3>Nexus Updates visual refresh</h3><span class="nexus-update-category-label is-style">STYLE</span></div><p>Unified the panel colors, strengthened the theme-matched outline, and moved icon-only section tabs into the centered header.</p></li></ul>
+                </div>
+                <div class="nexus-update-release">
+                    <div class="nexus-update-version"><span>v4.0</span><span class="nexus-update-version-rule" aria-hidden="true"></span></div>
+                    <ul class="nexus-update-list">
+                        <li class="nexus-update-entry"><div class="nexus-update-entry-heading"><h3>Settings and quality-of-life</h3><span class="nexus-update-category-label is-new-feature">NEW FEATURE</span><span class="nexus-update-category-label is-quality-of-life">QUALITY OF LIFE</span></div><p>Added Performance Mode, expanded Light Mode, improved save and restore tools, added Dev Mode and the online-user count, and preserved sidebar order and game colors.</p></li>
+                    </ul>
+                </div>
+            </section>
+        </div>
+    </section>
+</div>
+<!-- ========== JAVASCRIPT ========== -->
+<script src="site-core.js?v=12"></script>
+<script src="tutorial-engine.js?v=4"></script>
+<script src="nexus-profile.js?v=5"></script>
+<script src="nexus-loot-phrases.js?v=2"></script>
+    <script src="nexus-ncoins.js?v=31"></script>
+    <script src="nexus-welcome.js?v=30"></script>
+<script src="online-presence.js?v=9" defer></script>
+<script src="home-widgets.js?v=19" defer></script>
+<script type="module">
+    import { initAsciiEffect } from './app/ascii-effect.mjs?v=141';
+    import { initSearchAutocomplete } from './app/search-autocomplete.mjs?v=134';
+
+    const ADBLOCK_KEY = 'tb_nexus_proxy_adblock';
+    const LEGACY_ADBLOCK_KEY = 'nexus-proxy-adblock';
+    const adblockStorage = window.nexusStorage || window.localStorage;
+    const urlForm = document.getElementById('proxy-url-form');
+    const urlInput = document.getElementById('proxy-url-input');
+    const adblockBtn = document.getElementById('btn-adblock');
+    const chromeEl = document.getElementById('proxy-chrome');
+    const searchAutocomplete = initSearchAutocomplete({
+        form: urlForm,
+        input: urlInput,
+        iconImg: document.querySelector('#ddg-badge img'),
+        // Search state keeps the DuckDuckGo mark on both bars; a typed URL is
+        // a world destination.
+        searchIconSrc: 'Assets/ddg.png',
+        urlIconSrc: 'Assets/World.svg'
+    });
+
+    function openProxyInNewTab(query) {
+        const win = window.open('about:blank', '_blank');
+        if (!win) {
+            if (window.nexusAlert) window.nexusAlert('Pop-up blocked! Please allow pop-ups to open the proxy.');
+            else alert('Pop-up blocked! Please allow pop-ups to open the proxy.');
+            return;
+        }
+        const isDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+        const iconHref = new URL(isDark ? 'Assets/newtabLight.png' : 'Assets/newtab.png', window.location.href).href;
+        win.document.title = 'New Tab';
+        const link = win.document.createElement('link');
+        link.rel = 'icon';
+        link.type = 'image/png';
+        link.href = iconHref;
+        win.document.head.appendChild(link);
+        win.document.body.style.margin = '0';
+        win.document.body.style.padding = '0';
+        win.document.body.style.overflow = 'hidden';
+
+        const iframe = win.document.createElement('iframe');
+        iframe.style.position = 'fixed';
+        iframe.style.top = '0';
+        iframe.style.left = '0';
+        iframe.style.width = '100%';
+        iframe.style.height = '100%';
+        iframe.style.border = 'none';
+        // The proxy page itself must be allowed to enter fullscreen so a
+        // proxied video can use it and the parent can hide its toolbar.
+        iframe.allowFullscreen = true;
+        const base = window.location.href.substring(0, window.location.href.lastIndexOf('/') + 1);
+        // Version the proxy entry so a device cannot keep an old prox.html
+        // that still points at the pre-light-mode chrome stylesheet.
+        iframe.src = `${base}prox.html?v=140${query ? `&url=${encodeURIComponent(query)}` : ''}`;
+        win.document.body.appendChild(iframe);
+
+        // If prox.html's module graph never runs (blocked or stalled before it
+        // could boot) the popup would stay blank forever. prox.html sets this
+        // flag as soon as its module starts; otherwise show a retry here.
+        const openedAt = Date.now();
+        const watchdog = setInterval(() => {
+            if (win.closed || win.__nexusProxyAlive) {
+                clearInterval(watchdog);
+                return;
+            }
+            if (Date.now() - openedAt < 18000) return;
+            clearInterval(watchdog);
+            try {
+                const doc = win.document;
+                doc.body.innerHTML = '';
+                // The same stylesheet and toast component as the proxy page, so
+                // this fallback is not a second error surface.
+                const css = doc.createElement('link');
+                css.rel = 'stylesheet';
+                css.href = new URL('app/proxy-chrome.css?v=145', window.location.href).href;
+                doc.head.appendChild(css);
+                const page = doc.createElement('div');
+                page.className = 'nexus-error-page';
+                const toast = doc.createElement('div');
+                toast.className = 'nexus-toast on';
+                toast.textContent = 'The proxy tab did not start. Its code may have been blocked before it could load.';
+                const retry = doc.createElement('button');
+                retry.type = 'button';
+                retry.textContent = 'Retry';
+                // Retry the proxy page itself, not the launcher behind it.
+                retry.onclick = () => {
+                    try { win.location.href = iframe.src; }
+                    catch (e) { location.reload(); }
+                };
+                toast.appendChild(retry);
+                page.appendChild(toast);
+                doc.body.appendChild(page);
+            } catch (e) {}
+        }, 1000);
+    }
+
+    // The badge in the search bar is the proxy shortcut: a real button (so it
+    // can be focused and activated from the keyboard) that opens a proxy window
+    // on its empty New Tab page. type="button" keeps it from submitting the
+    // form, and the popup is opened inside this click for the popup blocker.
+    document.getElementById('ddg-badge').addEventListener('click', () => {
+        openProxyInNewTab();
+    });
+
+    urlForm.addEventListener('submit', e => {
+        e.preventDefault();
+        const q = urlInput.value.trim();
+        if (!q) return;
+        openProxyInNewTab(q);
+        urlInput.value = '';
+        if (searchAutocomplete) searchAutocomplete.refresh();
+    });
+
+    function readAdblockSetting() {
+        try {
+            const current = adblockStorage.getItem(ADBLOCK_KEY);
+            if (current !== null) return current;
+        } catch (e) {}
+        try {
+            const legacy = window.localStorage.getItem(LEGACY_ADBLOCK_KEY);
+            if (legacy !== null) {
+                try { adblockStorage.setItem(ADBLOCK_KEY, legacy); } catch (e) {}
+                return legacy;
+            }
+        } catch (e) {}
+        return null;
+    }
+
+    function writeAdblockSetting(value) {
+        try { adblockStorage.setItem(ADBLOCK_KEY, value); } catch (e) {}
+        try {
+            if (window.localStorage && window.localStorage !== adblockStorage) {
+                window.localStorage.setItem(ADBLOCK_KEY, value);
+            }
+        } catch (e) {}
+        // Keep the old key readable by an older Nexus copy until it updates.
+        try { window.localStorage.setItem(LEGACY_ADBLOCK_KEY, value); } catch (e) {}
+    }
+
+    function syncAdblockUI() {
+        const on = readAdblockSetting() !== '0';
+        adblockBtn.classList.toggle('off', !on);
+        adblockBtn.setAttribute('aria-pressed', String(on));
+    }
+    syncAdblockUI();
+    adblockBtn.addEventListener('click', () => {
+        const next = readAdblockSetting() === '0';
+        writeAdblockSetting(next ? '1' : '0');
+        syncAdblockUI();
+        try {
+            const sw = navigator.serviceWorker && navigator.serviceWorker.controller;
+            if (sw) sw.postMessage({ type: 'nocturne-adblock', on: next });
+        } catch (e) {}
+    });
+    window.addEventListener('storage', event => {
+        if (!event.key || event.key === ADBLOCK_KEY || event.key === LEGACY_ADBLOCK_KEY) syncAdblockUI();
+    });
+
+    initAsciiEffect({
+        canvas: document.getElementById('ascii-bg-canvas'),
+        container: document.body,
+        targetEl: document.getElementById('nexus-logo'),
+        headerEl: chromeEl,
+        excludeEls: () => [
+            document.querySelector('.nexus-greeting-opening'),
+            document.querySelector('.nexus-greeting-name'),
+            document.getElementById('splash-text'),
+            ...document.querySelectorAll('#menu-items-wrapper .home-btn')
+        ],
+        isHidden: () => {
+            const wrap = document.getElementById('menu-items-wrapper');
+            return document.hidden || (wrap && wrap.classList.contains('menu-hidden'));
+        },
+        wakeEl: document.getElementById('menu-items-wrapper')
+    });
+</script>
+</body>
+</html>

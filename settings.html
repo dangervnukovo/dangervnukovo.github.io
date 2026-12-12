@@ -1,0 +1,1200 @@
+<!-- nexus-version: 4.60.0 -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Settings - Nexus</title>
+    <script src="perf-boot.js?v=1"></script>
+    <link rel="stylesheet" href="style.css?v=152">
+    <link rel="stylesheet" href="nexus-ncoins.css?v=32">
+<link rel="preload" href="Assets/GoogleSansFlex.woff2" as="font" type="font/woff2" crossorigin>
+    <script src="bgm-manager.js?v=65"></script>
+    <script src="nexus-transition.js?v=1"></script>
+    <script>
+        (function() {
+            try {
+                const storage = window.nexusStorage || window.localStorage;
+                const font = storage.getItem('tb_font_choice') || 'google-sans-flex';
+                if (font === 'space-grotesk') document.documentElement.setAttribute('data-font', 'space-grotesk');
+                else if (font === 'phikeqe') document.documentElement.setAttribute('data-font', 'phikeqe');
+                // An explicit Dark/Light choice wins; otherwise follow the
+                // browser's colour scheme, including when it changes.
+                const themeQuery = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)');
+                const applyTheme = () => {
+                    const saved = storage.getItem('tb_theme');
+                    const theme = saved === 'light' || saved === 'dark'
+                        ? saved
+                        : (themeQuery && !themeQuery.matches ? 'light' : 'dark');
+                    document.documentElement.classList.toggle('light-mode', theme === 'light');
+                    document.documentElement.setAttribute('data-resolved-theme', theme);
+                };
+                applyTheme();
+                if (themeQuery) {
+                    if (themeQuery.addEventListener) themeQuery.addEventListener('change', applyTheme);
+                    else if (themeQuery.addListener) themeQuery.addListener(applyTheme);
+                }
+                window.addEventListener('storage', e => {
+                    if (!e.key || e.key === 'tb_theme') applyTheme();
+                });
+                window.__nexusApplyTheme = applyTheme;
+                if (storage.getItem('tb_dev_mode') === 'true') {
+                    document.documentElement.classList.add('dev-mode');
+                }
+            } catch(e) {}
+        })();
+    </script>
+    <script src="nexus-theme.js?v=10"></script>
+<script src="nexus-icons.js?v=5" defer></script>
+    <style>
+        body {
+            margin: 0; overflow: hidden; width: 100vw; height: 100vh;
+            display: flex; flex-direction: column;
+        }
+
+        .modal-box {
+            background: var(--modal-bg); padding: 24px; border-radius: 18px;
+            width: min(1440px, 94vw); max-width: 94vw; max-height: 84vh; overflow-y: auto;
+            border: 2px solid var(--white-outline); text-align: center;
+            box-shadow: 0 0 60px rgba(0,0,0,0.9);
+            position: relative;
+        }
+
+        .modal-box h2 { color: var(--title-color); margin: 0 0 18px 0; font-size: 24px; }
+        .settings-core-row {
+            display: grid; grid-template-columns: minmax(0, 1fr);
+            gap: 14px; margin-bottom: 16px;
+        }
+        .settings-columns {
+            display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+            align-items: start; gap: 14px;
+        }
+        .settings-column {
+            min-width: 0; padding: 12px; border: 1px solid var(--border-color);
+            border-radius: 14px; background: rgba(0, 0, 0, 0.12);
+        }
+        .settings-column .setting-section-title { margin: 2px 0 12px; }
+        .setting-row {
+            display: flex; justify-content: space-between; align-items: center;
+            background: var(--settings-row-bg); padding: 12px 18px; border-radius: 12px; border: 1px solid var(--border-color);
+            margin-bottom: 10px; gap: 12px; text-align: left; flex-wrap: nowrap;
+        }
+        .setting-row:last-child { margin-bottom: 0; }
+        .setting-row[hidden] { display: none !important; }
+        .setting-label { color: var(--settings-label-color); font-size: 16px; font-weight: bold; }
+        .setting-section-title {
+            color: var(--settings-label-color); font-size: 19px; font-weight: 800;
+            margin: 18px 0 10px; text-align: left;
+        }
+        .setting-label-group { display: flex; flex: 1 1 auto; min-width: 0; flex-direction: column; gap: 3px; }
+        .setting-hint { color: var(--muted-text, #8f8f8f); font-size: 12px; font-weight: 600; line-height: 1.35; padding-right: 8px; }
+        
+        /* Toggle Switch */
+        .toggle-switch {
+            position: relative; width: 50px; height: 26px;
+        }
+        .toggle-switch input { opacity: 0; width: 0; height: 0; }
+        .slider {
+            position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0;
+            background-color: var(--border-color); transition: .3s; border-radius: 26px;
+        }
+        .slider:before {
+            position: absolute; content: ""; height: 18px; width: 18px; left: 4px; bottom: 4px;
+            background-color: white; transition: .3s; border-radius: 50%;
+        }
+        input:checked + .slider { background-color: var(--splash-color); }
+        input:checked + .slider:before { transform: translateX(24px); }
+
+        .action-btn {
+            padding: 8px 16px; border-radius: 8px; border: none; cursor: pointer;
+            font-weight: bold; color: #fff; font-size: 14px;
+            transition: transform 0.15s, filter 0.15s;
+        }
+        .action-btn:hover { filter: brightness(1.2); transform: translateY(-1px); }
+        
+        .custom-select {
+            background: var(--input-bg); color: var(--text-color); border: 1px solid var(--border-color);
+            padding: 6px 12px; border-radius: 8px; font-weight: bold; cursor: pointer;
+            min-width: 180px; max-width: 240px;
+        }
+        .custom-select:disabled { opacity: 0.65; cursor: not-allowed; }
+
+        /* Theme picker: the live preview thumbnail sits at the left of the
+           row, then the label, then the dropdown and Light/Dark pill. */
+        .theme-setting-row { align-items: center; grid-column: 1 / -1; }
+        #custom-backdrop-row { grid-column: 1 / -1; }
+        .theme-controls {
+            display: flex; flex: 1 1 auto; align-items: center; justify-content: flex-end;
+            flex-wrap: wrap; gap: 8px; min-width: 0;
+        }
+        .theme-controls .custom-select { min-width: 170px; max-width: 270px; }
+        /* Same sun/moon animation as the Home screen's Theme widget: the icon
+           turns a half circle and the label names the mode that is on. */
+        .theme-mode-toggle {
+            display: inline-flex; flex: 0 0 auto; align-items: center; gap: 8px;
+            padding: 6px 12px; border: 1px solid var(--border-color); border-radius: 999px;
+            background: var(--input-bg); color: var(--text-color);
+            font: inherit; font-size: 12px; font-weight: 800; line-height: 1;
+            white-space: nowrap; cursor: pointer;
+            transition: background .15s ease, border-color .15s ease, color .15s ease, opacity .15s ease;
+        }
+        .theme-mode-toggle:hover:not(:disabled) {
+            border-color: var(--accent-btn-border-hover);
+            background: var(--accent-btn-bg-hover); color: var(--accent-btn-text);
+        }
+        .theme-mode-toggle:disabled { opacity: .42; cursor: default; }
+        .theme-mode-toggle:focus-visible { outline: 2px solid var(--accent-btn-border-hover); outline-offset: 1px; }
+        .theme-mode-icon {
+            display: inline-grid; place-items: center;
+            width: 20px; height: 20px; font: 700 19px/1 sans-serif;
+            color: #d7ddff; transform: rotate(0deg) scale(1);
+            transition: transform .55s cubic-bezier(.2, .8, .2, 1), color .35s ease;
+        }
+        .theme-mode-icon.is-light { color: #e5a900; transform: rotate(180deg) scale(1.08); }
+        .theme-mode-icon.is-dark { color: #d7ddff; transform: rotate(0deg) scale(1); }
+        .theme-mode-label { line-height: 1; }
+        .theme-preview-swatch {
+            flex: 0 0 auto; width: 92px; height: 52px; border-radius: 9px;
+            border: 1px solid var(--border-color); box-shadow: inset 0 0 0 1px rgba(255,255,255,.08);
+            background: var(--panel-bg);
+        }
+        .settings-core-row .setting-row { margin: 0; padding: 10px 16px; }
+        .settings-appearance-controls {
+            display: flex; flex: 1 1 auto; align-items: center; justify-content: flex-end;
+            flex-wrap: wrap; gap: 8px; min-width: 0;
+        }
+        .settings-core-row .settings-appearance-controls .custom-select {
+            min-width: 0; width: auto; flex: 0 1 auto;
+        }
+        .settings-column .setting-row { padding: 11px 12px; gap: 10px; }
+        .settings-column .setting-label { font-size: 14px; }
+        .settings-column .custom-select { min-width: 0; width: min(132px, 42%); padding: 6px 8px; }
+        .settings-column .toggle-switch { flex: 0 0 50px; }
+        .settings-column .material-nav-btn { flex: 0 0 auto; }
+        .settings-core-row .custom-select { min-width: 160px; }
+
+        /* Utilities / Customization panes */
+        .settings-viewport {
+            display: flex; flex: 1; overflow: hidden;
+            width: 100vw; position: relative;
+        }
+        .settings-slider-track {
+            display: flex; width: 200vw; height: 100%;
+            transition: transform 0.4s cubic-bezier(0.25, 1, 0.5, 1);
+        }
+        .settings-slider-track.group-active { transform: translateX(-100vw); }
+        .settings-pane {
+            flex: 0 0 100vw; width: 100vw; height: 100%;
+            display: flex; align-items: center; justify-content: center;
+            overflow-y: auto; padding: 16px 0; box-sizing: border-box;
+        }
+        .settings-pane .modal-box { flex: 0 0 auto; }
+        .settings-mode-switch-wrapper { z-index: 6; }
+        .settings-mode-switch { width: min(320px, 82vw); touch-action: pan-y; }
+        .settings-mode-switch .mode-switch-btn { gap: 7px; font-size: 13px; }
+        .settings-mode-switch .mode-switch-btn img {
+            width: 16px; height: 16px; flex: 0 0 auto;
+            filter: var(--icon-filter); opacity: .8;
+        }
+        .settings-mode-switch .mode-switch-btn.active img { opacity: 1; }
+        html.light-mode .settings-mode-switch .mode-switch-btn.active img {
+            filter: brightness(0) invert(1) !important;
+        }
+
+        /* Nameplate customization: a compact row beside Font Family. */
+        .nameplate-setting-row .setting-label-group { min-width: 150px; }
+        .nameplate-controls {
+            display: flex; flex: 0 1 260px; flex-direction: column; gap: 8px;
+            width: auto; min-width: 140px; max-width: 260px;
+        }
+        .nameplate-controls .custom-select { width: 100%; min-width: 0; max-width: none; }
+        .nameplate-preview {
+            display: flex; align-items: center; justify-content: center;
+            min-height: 36px; padding: 4px 10px; overflow: hidden;
+            border: 1px solid var(--border-color); border-radius: 8px;
+            background: var(--input-bg);
+        }
+        .nameplate-preview span {
+            max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+            color: #ffffff; font-size: 18px; font-weight: 900; line-height: 1.15;
+        }
+        @media (max-width: 760px) {
+            header { height: auto; min-height: 70px; flex-wrap: wrap; row-gap: 8px; }
+            .settings-mode-switch-wrapper {
+                position: static; left: auto; transform: none; order: 3;
+                display: flex; justify-content: center; width: 100%;
+            }
+            .settings-mode-switch { width: min(320px, 92vw); }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .settings-slider-track { transition: none; }
+            /* Match the Home widget, which snaps its sun/moon instead of
+               animating when reduced motion is requested. */
+            .theme-mode-toggle,
+            .theme-mode-icon { transition-duration: .01ms; }
+        }
+        .settings-system-row { display:grid; grid-template-columns: minmax(0,1fr); gap:14px; margin:0 0 16px; }
+        .customization-section + .customization-section { margin-top: 20px; }
+        .customization-grid { display:grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap:14px; width:100%; }
+        .customization-grid .setting-row { margin: 0; }
+        .customization-section .setting-section-title { margin-top: 0; }
+        @media (max-width: 760px) {
+            .customization-grid { grid-template-columns: minmax(0, 1fr); }
+        }
+        .settings-profile-row { display:flex; gap:10px; align-items:center; width:min(520px,100%); }
+        .settings-profile-row input { min-width:0; flex:1; padding:9px 12px; border:1px solid var(--border-color); border-radius:8px; background:var(--input-bg); color:var(--text-color); }
+        .backup-confirm-actions { display:flex; justify-content:space-between; gap:12px; margin-top:22px; }
+        #backup-confirm-overlay { display:none; position:fixed; inset:0; z-index:60000; background:rgba(0,0,0,.78); align-items:center; justify-content:center; padding:18px; }
+        #backup-confirm-overlay .modal-box { width:min(480px,92vw); }
+        @media (max-width: 1120px) {
+            .settings-columns { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .modal-box { max-height: 82vh; }
+        }
+        @media (max-width: 640px) {
+            .modal-box { padding: 16px; width: 94vw; max-width: 94vw; max-height: 80vh; }
+            .settings-core-row, .settings-system-row, .settings-columns { grid-template-columns: minmax(0, 1fr); }
+            .settings-core-row .custom-select { min-width: 0; width: min(180px, 48%); }
+            .theme-setting-row { flex-direction: column; align-items: stretch; }
+            .theme-setting-row .setting-label-group { min-width: 0; }
+            .theme-controls { justify-content: flex-start; width: 100%; }
+            .theme-controls .custom-select { max-width: none; flex: 1 1 100%; }
+            .theme-preview-swatch { flex: 0 0 auto; width: 68px; height: 44px; }
+        }
+        /* Below this the label and the Nameplate control column cannot share
+           a row; stack them rather than squeezing the hint. */
+        @media (max-width: 460px) {
+            .nameplate-setting-row { flex-direction: column; align-items: stretch; }
+            /* Column direction turns a flex-basis into a fixed height, so the
+               stacked controls must size to their content instead. */
+            .nameplate-controls { flex: 0 0 auto; width: 100%; max-width: none; }
+        }
+    </style>
+    <link rel="prefetch" href="site-core.js?v=12">
+</head>
+<body class="chat-bg">
+    <div id="page-fade-overlay" class="is-loading"><div class="nexus-transition-content"><img src="Assets/loadingRoll.gif" alt=""><span class="nexus-transition-label">loading Settings...</span></div></div>
+    <!-- Hidden bottom-left Dev Mode Trigger & Toggle Widget -->
+    <div id="nexus-dev-mode-trigger"></div>
+    <div id="nexus-dev-mode-widget" aria-label="Developer Mode Widget">
+        <span class="dev-mode-tag">Dev Mode</span>
+        <label class="dev-mode-switch" title="Toggle Developer Mode">
+            <input type="checkbox" id="dev-mode-checkbox">
+            <span class="dev-slider"></span>
+        </label>
+    </div>
+
+    <script>
+        (function() {
+            window.navigateWithFade = function(url) {
+                window.nexusNavigateWithFade(url);
+            };
+        })();
+    </script>
+    <header>
+        <h1 onclick="navigateWithFade('index.html')" style="cursor:pointer">Nexus Settings</h1>
+        <div class="chat-mode-switch-wrapper settings-mode-switch-wrapper">
+            <div class="chat-mode-switch settings-mode-switch" id="settings-mode-switch" role="tablist" aria-label="Settings sections">
+                <div class="mode-switch-slider" id="settings-mode-slider"></div>
+                <button type="button" class="mode-switch-btn active" id="settings-btn-utilities" role="tab" aria-selected="true" aria-controls="settings-pane-utilities">
+                    <img src="Assets/Util.svg" alt=""><span>Utilities</span>
+                </button>
+                <button type="button" class="mode-switch-btn" id="settings-btn-customization" role="tab" aria-selected="false" aria-controls="settings-pane-customization">
+                    <img src="Assets/Customization.svg" alt=""><span>Customization</span>
+                </button>
+            </div>
+        </div>
+        <div class="controls">
+            <button onclick="navigateWithFade('index.html')" class="material-nav-btn" style="--expanded-width: 125px;">
+                <img src="Assets/media-back-arrow.svg" alt=""><span>Home</span>
+            </button>
+        </div>
+    </header>
+    <main class="settings-viewport">
+        <div class="settings-slider-track" id="settings-slider-track">
+        <section class="settings-pane" id="settings-pane-utilities" role="tabpanel" aria-label="Utilities" aria-hidden="false">
+        <div class="modal-box">
+            <h2><img src="Assets/Settings.svg" alt="" style="width: 24px; height: 24px; vertical-align: middle; margin-right: 8px; filter: var(--icon-filter);">Settings</h2>
+            <div class="settings-core-row">
+                <div class="setting-row">
+                    <span class="setting-label">App Cloaking</span>
+                    <select id="select-cloak" class="custom-select">
+                        <option value="canvas">Canvas (Default)</option>
+                        <option value="wikipedia">Wikipedia</option>
+                        <option value="drive">Google Drive</option>
+                        <option value="none">New Tab</option>
+                    </select>
+                </div>
+
+            </div>
+
+            <div class="settings-system-row">
+                <div class="setting-row"><span class="setting-label">Backup &amp; Restore</span><div style="display:flex;gap:8px"><button id="backup-export" class="material-nav-btn" type="button"><img src="Assets/Backup.svg" alt=""><span>Backup</span></button><button id="backup-import-trigger" class="material-nav-btn" type="button"><span>Restore</span><img src="Assets/Restore.svg" alt=""></button><input id="backup-import-file" type="file" accept=".json,application/json" hidden></div></div>
+            </div>
+
+            <div class="settings-columns">
+                <section class="settings-column">
+                    <div class="setting-section-title">Media Settings</div>
+                    <div class="setting-row">
+                        <div class="setting-label-group">
+                            <span class="setting-label">Provider</span>
+                            <span class="setting-hint">Used when Auto-Select is off.</span>
+                        </div>
+                        <select id="select-media-source" class="custom-select"></select>
+                    </div>
+                    <div class="setting-row">
+                        <span class="setting-label">Auto-Select</span>
+                        <label class="toggle-switch">
+                            <input type="checkbox" id="toggle-media-auto">
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+                    <div class="setting-row">
+                        <div class="setting-label-group">
+                            <span class="setting-label">Shield</span>
+                            <span class="setting-hint">Leave ON if unsure. Blocks provider popups and redirects.</span>
+                        </div>
+                        <label class="toggle-switch">
+                            <input type="checkbox" id="toggle-media-shield">
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+                </section>
+
+                <section class="settings-column">
+                    <div class="setting-section-title">Miscellaneous</div>
+                    <div class="setting-row">
+                        <div class="setting-label-group">
+                            <span class="setting-label">Chat Notifications</span>
+                            <span class="setting-hint">Show unread message badges on chat groups (default ON)</span>
+                        </div>
+                        <label class="toggle-switch">
+                            <input type="checkbox" id="toggle-chat-notifications">
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+                    <div class="setting-row">
+                        <span class="setting-label">Reset Welcome</span>
+                        <button class="material-nav-btn" style="--expanded-width: 190px;" id="btn-reset-welcome">
+                            <img src="Assets/Active Timer.svg" alt=""><span>Reset Welcome</span>
+                        </button>
+                    </div>
+                    <!-- Developer Mode / To Be Removed Section (Only visible when Dev Mode is ON) -->
+                    <div id="dev-mode-settings-section" style="display: none;">
+                        <div class="setting-section-title" style="color: #ff5252; display: flex; align-items: center; gap: 8px;">
+                            <img src="Assets/report.svg" alt="" style="width: 20px; height: 20px; filter: invert(30%) sepia(90%) saturate(2000%) hue-rotate(345deg) brightness(95%) contrast(100%);">
+                            Developer Mode
+                        </div>
+                        <div id="dev-to-be-removed-row" class="setting-row" style="border-color: rgba(239, 83, 80, 0.4); background: rgba(239, 83, 80, 0.08);">
+                            <div class="setting-label-group">
+                                <span class="setting-label" style="color: #ff5252;">To Be Removed Games (<span id="dev-reported-count">0</span>)</span>
+                                <span class="setting-hint">Games reported in Game Stash for deletion by unique ID</span>
+                            </div>
+                            <button id="btn-view-reported-games" class="action-btn dev-action-btn-primary" type="button">View List</button>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </div>
+        </section>
+
+        <section class="settings-pane" id="settings-pane-customization" role="tabpanel" aria-label="Customization" aria-hidden="true" inert>
+            <div class="modal-box">
+                <h2><img src="Assets/Customization.svg" alt="" style="width: 24px; height: 24px; vertical-align: middle; margin-right: 8px; filter: var(--icon-filter);">Customization</h2>
+
+                <section class="customization-section">
+                    <div class="setting-section-title">Profile</div>
+                    <div class="customization-grid">
+                        <div class="setting-row">
+                            <div class="setting-label-group">
+                                <span class="setting-label">Username</span>
+                                <span class="setting-hint">Used in group chats and on your Home screen.</span>
+                            </div>
+                            <div class="settings-profile-row"><input id="profile-username" maxlength="24" placeholder="Guest"><button id="profile-save" class="action-btn" style="background:#4CAF50">Save</button><button id="profile-clear" class="action-btn" style="background:var(--panel-bg-alt);color:var(--text-color);">Guest</button></div>
+                        </div>
+                        <div class="setting-row">
+                            <div class="setting-label-group">
+                                <span class="setting-label">Display Name</span>
+                                <span class="setting-hint">Optional name shown next to your username.</span>
+                            </div>
+                            <div class="settings-profile-row"><input id="profile-display-name" maxlength="24" placeholder="Optional display name"><button id="profile-display-name-save" class="action-btn" style="background:#4CAF50">Save</button></div>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="customization-section">
+                    <div class="setting-section-title">Appearance</div>
+                    <div class="customization-grid">
+                        <div class="setting-row theme-setting-row">
+                            <div class="theme-preview-swatch" id="theme-preview-swatch" aria-hidden="true"></div>
+                            <div class="setting-label-group">
+                                <span class="setting-label">Theme</span>
+                                <span class="setting-hint">Colours every Nexus page. Unlock more in Loot Crates.</span>
+                            </div>
+                            <div class="theme-controls">
+                                <select id="select-theme" class="custom-select" aria-label="Theme"></select>
+                                <button type="button" class="theme-mode-toggle" id="theme-mode-toggle" aria-label="Dark mode. Switch to light mode.">
+                                    <span class="theme-mode-icon is-dark" aria-hidden="true">☾</span>
+                                    <span class="theme-mode-label">Dark</span>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="setting-row" id="custom-backdrop-row" hidden>
+                            <div class="setting-label-group">
+                                <span class="setting-label">Custom backdrop</span>
+                                <span class="setting-hint">Used only by the Custom Backdrop theme.</span>
+                            </div>
+                            <div class="settings-appearance-controls">
+                                <button id="background-upload" class="action-btn" style="background:var(--panel-bg-alt);color:var(--text-color);" type="button">Upload</button>
+                                <input id="background-file" type="file" accept="image/*" hidden>
+                            </div>
+                        </div>
+                        <div class="setting-row">
+                            <div class="setting-label-group">
+                                <span class="setting-label">Font Family</span>
+                                <span class="setting-hint">Change the font across the entire website</span>
+                            </div>
+                            <select id="select-font-family" class="custom-select" style="min-width: 170px;">
+                                <option value="google-sans-flex">Google Sans Flex</option>
+                                <option value="space-grotesk">Space Grotesk</option>
+                                <option value="phikeqe">Phikeqe</option>
+                            </select>
+                        </div>
+                        <div class="setting-row nameplate-setting-row">
+                            <div class="setting-label-group">
+                                <span class="setting-label">Nameplate</span>
+                                <span class="setting-hint">Styles your name in chat and on your Home screen. Unlock more in Loot Crates.</span>
+                            </div>
+                            <div class="nameplate-controls">
+                                <select id="select-nameplate" class="custom-select" aria-label="Nameplate"></select>
+                                <div class="nameplate-preview"><span id="nameplate-preview">Your name</span></div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </section>
+        </div>
+    </main>
+
+    <!-- Modal for Viewing "To Be Removed" Reported Games -->
+    <div id="dev-reported-modal-overlay" role="dialog" aria-modal="true">
+        <div class="dev-modal-box">
+            <div class="dev-modal-header">
+                <h3 class="dev-modal-title">
+                    <img src="Assets/report.svg" alt="" style="width: 20px; height: 20px; filter: invert(30%) sepia(90%) saturate(2000%) hue-rotate(345deg) brightness(95%) contrast(100%);">
+                    To Be Removed Games (<span id="modal-reported-count">0</span>)
+                </h3>
+                <button id="btn-close-reported-modal-x" type="button" style="background:none;border:none;color:#aaa;font-size:24px;cursor:pointer;line-height:1;" title="Close">&times;</button>
+            </div>
+            <div class="dev-modal-body">
+                <div style="font-size: 13.5px; color: var(--muted-text, #aaa); line-height: 1.4; text-align: left;">
+                    The following games were flagged for removal from the Game Stash. Copy this text or the unique IDs and send them to the developer to permanently delete the buttons:
+                </div>
+                <textarea id="dev-reported-text" class="dev-reported-textarea" readonly placeholder="No games reported yet."></textarea>
+                <div id="dev-reported-items-container" style="display: flex; flex-direction: column; gap: 8px; max-height: 160px; overflow-y: auto;"></div>
+            </div>
+            <div class="dev-modal-actions">
+                <button id="btn-clear-reported-list" class="dev-action-btn dev-action-btn-danger" type="button">Clear List</button>
+                <button id="btn-copy-reported-ids" class="dev-action-btn dev-action-btn-secondary" type="button">Copy IDs Only</button>
+                <button id="btn-copy-reported-list" class="dev-action-btn dev-action-btn-primary" type="button">Copy Full List</button>
+                <button id="btn-close-reported-modal" class="dev-action-btn dev-action-btn-secondary" type="button">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="backup-confirm-overlay" role="dialog" aria-modal="true" aria-labelledby="backup-confirm-title"><div class="modal-box"><h2 id="backup-confirm-title">Replace Nexus data?</h2><p id="backup-confirm-copy">This restore will replace the supported Nexus data currently stored in this browser. Continue?</p><div class="backup-confirm-actions"><button id="backup-confirm-yes" class="action-btn" style="background:#d84343">Confirm</button><button id="backup-confirm-no" class="action-btn" style="background:var(--panel-bg-alt);color:var(--text-color);">Cancel</button></div></div></div>
+    <script src="nexus-profile.js?v=5"></script><script src="nexus-ncoins.js?v=31"></script><script src="nexus-backup.js?v=4"></script>
+
+    <script>
+        const localStorage = window.nexusStorage || window.localStorage;
+
+        // =========================================
+        // UTILITIES / CUSTOMIZATION PANE SWITCH
+        // =========================================
+        const settingsSwitch = document.getElementById('settings-mode-switch');
+        const settingsModeSlider = document.getElementById('settings-mode-slider');
+        const settingsTrack = document.getElementById('settings-slider-track');
+        const settingsViewport = document.querySelector('.settings-viewport');
+        const settingsPaneUtilities = document.getElementById('settings-pane-utilities');
+        const settingsPaneCustomization = document.getElementById('settings-pane-customization');
+        const settingsBtnUtilities = document.getElementById('settings-btn-utilities');
+        const settingsBtnCustomization = document.getElementById('settings-btn-customization');
+        let settingsDragging = null;
+        let settingsSuppressClick = false;
+
+        function setSettingsView(view) {
+            const isCustomization = view === 'customization';
+            settingsBtnCustomization.classList.toggle('active', isCustomization);
+            settingsBtnUtilities.classList.toggle('active', !isCustomization);
+            settingsBtnCustomization.setAttribute('aria-selected', String(isCustomization));
+            settingsBtnUtilities.setAttribute('aria-selected', String(!isCustomization));
+            settingsSwitch.classList.toggle('group-active', isCustomization);
+            settingsTrack.classList.toggle('group-active', isCustomization);
+            settingsModeSlider.style.removeProperty('transition');
+            settingsModeSlider.style.removeProperty('transform');
+            // The offscreen pane must not be focusable: focusing one of its
+            // controls used to scroll the carousel under the visible pane while
+            // the switch still claimed the other side was active.
+            if (settingsPaneUtilities) {
+                settingsPaneUtilities.toggleAttribute('inert', isCustomization);
+                settingsPaneUtilities.setAttribute('aria-hidden', String(isCustomization));
+            }
+            if (settingsPaneCustomization) {
+                settingsPaneCustomization.toggleAttribute('inert', !isCustomization);
+                settingsPaneCustomization.setAttribute('aria-hidden', String(!isCustomization));
+            }
+            if (settingsViewport) settingsViewport.scrollLeft = 0;
+        }
+
+        settingsBtnUtilities.addEventListener('click', () => {
+            if (settingsSuppressClick) { settingsSuppressClick = false; return; }
+            setSettingsView('utilities');
+        });
+        settingsBtnCustomization.addEventListener('click', () => {
+            if (settingsSuppressClick) { settingsSuppressClick = false; return; }
+            setSettingsView('customization');
+        });
+
+        // Drag the knob itself, matching the Chat header switch but following
+        // the pointer until it is released on one side. The listeners live on
+        // the window and no pointer capture is taken: capturing on the switch
+        // retargets the click there, so neither button would ever fire.
+        settingsSwitch.addEventListener('pointerdown', event => {
+            if (event.pointerType === 'mouse' && event.button !== 0) return;
+            const rect = settingsSwitch.getBoundingClientRect();
+            settingsDragging = { pointerId: event.pointerId, startX: event.clientX, rect, moved: false, ratio: 0 };
+        });
+        window.addEventListener('pointermove', event => {
+            if (!settingsDragging || event.pointerId !== settingsDragging.pointerId) return;
+            const rect = settingsDragging.rect;
+            const pad = 3;
+            const knob = rect.width / 2 - pad;
+            const max = rect.width - pad * 2 - knob;
+            const centre = event.clientX - rect.left - pad - knob / 2;
+            const ratio = max > 0 ? Math.min(1, Math.max(0, centre / max)) : 0;
+            if (Math.abs(event.clientX - settingsDragging.startX) > 4) settingsDragging.moved = true;
+            settingsDragging.ratio = ratio;
+            settingsModeSlider.style.transition = 'none';
+            settingsModeSlider.style.transform = `translateX(${ratio * 100}%)`;
+            // A mouse released outside the window sends no pointerup here. Its
+            // next move reports no buttons, so settle the drag then instead of
+            // leaving it stuck on the knob.
+            if (event.pointerType === 'mouse' && event.buttons === 0) finishSettingsDrag(event);
+        }, { passive: true });
+        function finishSettingsDrag(event) {
+            if (!settingsDragging || (event && event.pointerId !== settingsDragging.pointerId)) return;
+            const { moved, ratio } = settingsDragging;
+            settingsDragging = null;
+            settingsModeSlider.style.removeProperty('transition');
+            settingsModeSlider.style.removeProperty('transform');
+            if (!moved) return;
+            settingsSuppressClick = true;
+            // A drag that ends off the buttons produces no click to consume the
+            // flag, so clear it on the next tick as well.
+            setTimeout(() => { settingsSuppressClick = false; }, 0);
+            setSettingsView(ratio >= 0.5 ? 'customization' : 'utilities');
+        }
+        window.addEventListener('pointerup', finishSettingsDrag);
+        window.addEventListener('pointercancel', finishSettingsDrag);
+        setSettingsView('utilities');
+
+        // Theme + Light/Dark. The theme picker lists the whole collection,
+        // grouped by rarity, and keeps locked looks visible (disabled) so a
+        // player can see what the crates are still holding.
+        const themeSelect = document.getElementById('select-theme');
+        const themeToggle = document.getElementById('theme-mode-toggle');
+        const themeToggleIcon = themeToggle ? themeToggle.querySelector('.theme-mode-icon') : null;
+        const themeToggleLabel = themeToggle ? themeToggle.querySelector('.theme-mode-label') : null;
+        const themePreviewSwatch = document.getElementById('theme-preview-swatch');
+        const customBackdropRow = document.getElementById('custom-backdrop-row');
+        const backgroundUpload = document.getElementById('background-upload');
+        const backgroundFile = document.getElementById('background-file');
+        const THEME_GROUP_ORDER = [
+            { key: 'default', label: 'Default' },
+            { key: 'uncommon', label: 'Uncommon' },
+            { key: 'rare', label: 'Rare' },
+            { key: 'epic', label: 'Epic' },
+            { key: 'legendary', label: 'Legendary' },
+            { key: 'special', label: 'Special' }
+        ];
+
+        function renderThemeMode(alwaysDarkName) {
+            if (!window.NexusTheme) return;
+            const mode = typeof NexusTheme.getEffectiveMode === 'function'
+                ? NexusTheme.getEffectiveMode()
+                : NexusTheme.getMode();
+            const light = mode === 'light';
+            if (themeToggleIcon) {
+                themeToggleIcon.textContent = light ? '☀' : '☾';
+                themeToggleIcon.classList.toggle('is-light', light);
+                themeToggleIcon.classList.toggle('is-dark', !light);
+            }
+            if (themeToggleLabel) themeToggleLabel.textContent = light ? 'Light' : 'Dark';
+            if (themeToggle) {
+                // Keep the visible mode in the accessible name (WCAG 2.5.3) and
+                // describe what activating it will do. A changing label plus
+                // aria-pressed reads as a contradiction, so this is a plain
+                // action button rather than a toggle button.
+                themeToggle.setAttribute('aria-label', alwaysDarkName
+                    ? `${alwaysDarkName} is always dark. ${light ? 'Light' : 'Dark'} mode.`
+                    : `${light ? 'Light' : 'Dark'} mode. Switch to ${light ? 'dark' : 'light'} mode.`);
+            }
+        }
+
+        function renderThemes() {
+            if (!window.NexusTheme || !themeSelect) return;
+            const current = NexusTheme.getEquipped();
+            const mode = typeof NexusTheme.getEffectiveMode === 'function'
+                ? NexusTheme.getEffectiveMode()
+                : NexusTheme.getMode();
+            themeSelect.replaceChildren();
+            THEME_GROUP_ORDER.forEach(groupInfo => {
+                const group = NexusTheme.catalog.filter(theme => {
+                    if (groupInfo.key === 'default') return theme.kind === 'default';
+                    if (groupInfo.key === 'special') return theme.id === 'theme-custom';
+                    return theme.rarity === groupInfo.key && theme.id !== 'theme-custom';
+                });
+                if (!group.length) return;
+                const optgroup = document.createElement('optgroup');
+                optgroup.label = groupInfo.label;
+                group.forEach(theme => {
+                    const owned = NexusTheme.isUnlocked(theme.id);
+                    const option = document.createElement('option');
+                    option.value = theme.id;
+                    option.textContent = owned ? theme.name : theme.name + ' — Locked';
+                    option.disabled = !owned;
+                    optgroup.appendChild(option);
+                });
+                themeSelect.appendChild(optgroup);
+            });
+            themeSelect.value = current;
+
+            const theme = NexusTheme.byId(current) || NexusTheme.byId(NexusTheme.DEFAULT_THEME);
+            if (themePreviewSwatch) themePreviewSwatch.style.background = NexusTheme.previewFor(theme, mode);
+            if (customBackdropRow) customBackdropRow.hidden = current !== 'theme-custom';
+            // Midnight and N-Token have permanently dark backdrops, so there
+            // is no light mode to switch to; disable the toggle instead of
+            // letting it look broken.
+            const alwaysDark = typeof NexusTheme.isAlwaysDark === 'function'
+                ? NexusTheme.isAlwaysDark(theme)
+                : current === 'theme-midnight' || current === 'theme-ntoken';
+            if (themeToggle) {
+                themeToggle.disabled = alwaysDark;
+                if (alwaysDark) themeToggle.title = `${theme.name} is always dark`;
+                else themeToggle.removeAttribute('title');
+            }
+            renderThemeMode(alwaysDark ? theme.name : '');
+        }
+
+        if (themeSelect) {
+            themeSelect.addEventListener('change', () => {
+                if (!NexusTheme.setEquipped(themeSelect.value)) renderThemes();
+                else renderThemes();
+            });
+            if (themeToggle) themeToggle.addEventListener('click', () => {
+                if (themeToggle.disabled) return;
+                const mode = typeof NexusTheme.getEffectiveMode === 'function'
+                    ? NexusTheme.getEffectiveMode()
+                    : NexusTheme.getMode();
+                // setMode dispatches nexus:themechange, whose listener re-renders
+                // the select, swatch and mode pill once.
+                NexusTheme.setMode(mode === 'light' ? 'dark' : 'light');
+            });
+            window.addEventListener('nexus:themechange', renderThemes);
+            window.addEventListener('nexus-item-unlocked', renderThemes);
+            window.addEventListener('nexus-ntoken-change', renderThemes);
+            window.addEventListener('storage', event => {
+                if (!event.key || ['tb_theme', 'tb_nexus_theme_v1', 'tb_ncoins_unlocked_items_v1', 'tb_ncoins_token_v1'].includes(event.key)) renderThemes();
+            });
+            renderThemes();
+        }
+
+        if (backgroundUpload && backgroundFile) {
+            backgroundUpload.addEventListener('click', () => backgroundFile.click());
+            backgroundFile.addEventListener('change', async () => {
+                const file = backgroundFile.files && backgroundFile.files[0];
+                if (!file || !window.NexusWallet) return;
+                backgroundUpload.disabled = true;
+                try {
+                    await NexusWallet.saveCustomBackground(file);
+                    NexusTheme.setEquipped('theme-custom');
+                    renderThemes();
+                } catch (error) {
+                    if (typeof nexusAlert === 'function') await nexusAlert(error.message);
+                    else alert(error.message);
+                } finally {
+                    backgroundUpload.disabled = false;
+                    backgroundFile.value = '';
+                }
+            });
+        }
+
+        // Media Settings
+        const MEDIA_SOURCE_KEY = 'tb_media_source';
+        const OLD_MEDIA_SOURCE_KEY = 'tb_default_server';
+        const MEDIA_AUTO_KEY = 'tb_media_auto_choose';
+        const MEDIA_REMOVE_SHIELD_KEY = 'tb_media_remove_shield';
+        const MEDIA_PROVIDERS = [
+            { id: 'cinemaos', name: 'CinemaOS', quality: 98, captions: 92, reliability: 98, popupRisk: 10 },
+            { id: 'vidlink', name: 'VidLink', quality: 96, captions: 92, reliability: 92, popupRisk: 16 },
+            { id: 'ezvidapi', name: 'EZVidAPI', quality: 85, captions: 80, reliability: 76, popupRisk: 22 },
+            { id: 'ztstream', name: 'ZTStream', quality: 85, captions: 76, reliability: 78, popupRisk: 22 },
+            { id: 'autoembed', name: 'AutoEmbed', quality: 80, captions: 66, reliability: 72, popupRisk: 36 },
+            { id: 'twoembed', name: '2Embed', quality: 68, captions: 48, reliability: 62, popupRisk: 64 }
+        ];
+
+        const mediaSource = document.getElementById('select-media-source');
+        const mediaAuto = document.getElementById('toggle-media-auto');
+        const mediaShield = document.getElementById('toggle-media-shield');
+
+        function mediaProviderScore(provider) {
+            return (provider.quality * 5) + (provider.captions * 4) + (provider.reliability * 2) - (provider.popupRisk * 1.25);
+        }
+
+        function findMediaProvider(providerId) {
+            return MEDIA_PROVIDERS.find((provider) => provider.id === providerId);
+        }
+
+        function chooseBestMediaProvider() {
+            return MEDIA_PROVIDERS.slice().sort((a, b) => mediaProviderScore(b) - mediaProviderScore(a))[0];
+        }
+
+        function getManualMediaProvider() {
+            const saved = localStorage.getItem(MEDIA_SOURCE_KEY) || localStorage.getItem(OLD_MEDIA_SOURCE_KEY) || 'cinemaos';
+            return findMediaProvider(saved) || chooseBestMediaProvider();
+        }
+
+        function saveManualMediaProvider(providerId) {
+            localStorage.setItem(MEDIA_SOURCE_KEY, providerId);
+            localStorage.setItem(OLD_MEDIA_SOURCE_KEY, providerId);
+        }
+
+        function renderMediaSettings() {
+            const autoSelect = localStorage.getItem(MEDIA_AUTO_KEY) !== 'false';
+            const shieldEnabled = localStorage.getItem(MEDIA_REMOVE_SHIELD_KEY) !== 'true';
+            const manualProvider = getManualMediaProvider();
+            const effectiveProvider = autoSelect ? chooseBestMediaProvider() : manualProvider;
+
+            mediaSource.innerHTML = '';
+            MEDIA_PROVIDERS.forEach((provider) => {
+                const option = document.createElement('option');
+                option.value = provider.id;
+                option.textContent = provider.name;
+                mediaSource.appendChild(option);
+            });
+            mediaSource.value = effectiveProvider.id;
+            mediaSource.disabled = autoSelect;
+            mediaAuto.checked = autoSelect;
+            mediaShield.checked = shieldEnabled;
+        }
+
+        mediaSource.addEventListener('change', (e) => {
+            saveManualMediaProvider(e.target.value);
+            renderMediaSettings();
+        });
+
+        mediaAuto.addEventListener('change', (e) => {
+            localStorage.setItem(MEDIA_AUTO_KEY, e.target.checked ? 'true' : 'false');
+            const savedProvider = localStorage.getItem(MEDIA_SOURCE_KEY) || localStorage.getItem(OLD_MEDIA_SOURCE_KEY);
+            if (!e.target.checked && !findMediaProvider(savedProvider)) {
+                saveManualMediaProvider(chooseBestMediaProvider().id);
+            }
+            renderMediaSettings();
+        });
+
+        mediaShield.addEventListener('change', (e) => {
+            localStorage.setItem(MEDIA_REMOVE_SHIELD_KEY, e.target.checked ? 'false' : 'true');
+            renderMediaSettings();
+        });
+
+        renderMediaSettings();
+
+        // App Cloaking
+        const selectCloak = document.getElementById('select-cloak');
+
+        // Initialize state (defaults to Canvas)
+        const savedCloak = localStorage.getItem('tb_cloak_preset') || 'canvas';
+        selectCloak.value = savedCloak;
+
+        selectCloak.addEventListener('change', (e) => {
+            const val = e.target.value;
+            if (typeof window.setCloakPreset === 'function') window.setCloakPreset(val);
+            else {
+                localStorage.setItem('tb_cloak_preset', val);
+                if (typeof window.applyTabCloak === 'function') window.applyTabCloak();
+            }
+        });
+
+
+        const storage = window.nexusStorage || window.localStorage;
+
+        // Local profile and system-wide backup/restore.
+        const profileInput = document.getElementById('profile-username');
+        const existingProfile = window.NexusProfile && NexusProfile.get();
+        const displayNameInput = document.getElementById('profile-display-name');
+        if (profileInput && existingProfile) profileInput.value = existingProfile.username;
+        if (displayNameInput && existingProfile) displayNameInput.value = existingProfile.displayName || '';
+        const displayNameSaveButton = document.getElementById('profile-display-name-save');
+        if (displayNameSaveButton) displayNameSaveButton.onclick = async () => {
+            try {
+                NexusProfile.setDisplayName(displayNameInput ? displayNameInput.value : '');
+                await nexusAlert('Your display name has been saved. It will appear in group typing indicators and Admin Settings.');
+            } catch (error) { await nexusAlert(error.message); }
+        };
+        document.getElementById('profile-save').onclick = async () => {
+            try { NexusProfile.save(profileInput.value); renderNameplates(); await nexusAlert('Your local username has been saved.'); }
+            catch (error) {
+                await nexusAlert(error.message);
+                const current = window.NexusProfile && NexusProfile.get();
+                if (profileInput) profileInput.value = current ? current.username : '';
+            }
+        };
+        document.getElementById('profile-clear').onclick = async () => {
+            try {
+                NexusProfile.clear(); profileInput.value = ''; if (displayNameInput) displayNameInput.value = '';
+                renderNameplates();
+                await nexusAlert('Your local profile was removed. You can still join anonymous rooms as a guest.');
+            } catch (error) {
+                await nexusAlert(error.message);
+                const current = window.NexusProfile && NexusProfile.get();
+                if (profileInput) profileInput.value = current ? current.username : '';
+            }
+        };
+        document.getElementById('backup-export').onclick = async event => {
+            const button = event.currentTarget; button.disabled = true;
+            try { await NexusBackup.export(); }
+            catch (error) { await nexusAlert('Nexus could not create the backup: ' + error.message); }
+            finally { button.disabled = false; }
+        };
+        const backupFile = document.getElementById('backup-import-file');
+        const confirmOverlay = document.getElementById('backup-confirm-overlay');
+        document.getElementById('backup-import-trigger').onclick = () => backupFile.click();
+        document.getElementById('backup-confirm-no').onclick = () => { confirmOverlay.style.display = 'none'; backupFile.value = ''; };
+        document.getElementById('backup-confirm-yes').onclick = async () => {
+            const file = backupFile.files && backupFile.files[0];
+            if (!file) { confirmOverlay.style.display = 'none'; return; }
+            const yes = document.getElementById('backup-confirm-yes'); yes.disabled = true;
+            try {
+                const data = JSON.parse(await file.text());
+                const kind = NexusBackup.validate(data);
+                confirmOverlay.style.display = 'none';
+                await NexusBackup.restore(data, kind);
+                location.reload();
+            } catch (error) {
+                confirmOverlay.style.display = 'none';
+                await nexusAlert('This backup could not be restored. ' + error.message);
+            } finally { yes.disabled = false; backupFile.value = ''; }
+        };
+        backupFile.onchange = async () => {
+            if (!backupFile.files || !backupFile.files[0]) return;
+            try {
+                const parsed = JSON.parse(await backupFile.files[0].text());
+                NexusBackup.validate(parsed);
+                confirmOverlay.style.display = 'flex';
+            } catch (error) { backupFile.value = ''; await nexusAlert('This file is not a valid Nexus backup. ' + error.message); }
+        };
+
+        // Font Family preference
+        const selectFont = document.getElementById('select-font-family');
+        if (selectFont) {
+            const savedFont = localStorage.getItem('tb_font_choice') || 'google-sans-flex';
+            selectFont.value = savedFont;
+            selectFont.addEventListener('change', (e) => {
+                const val = e.target.value;
+                localStorage.setItem('tb_font_choice', val);
+                if (val === 'space-grotesk') {
+                    document.documentElement.setAttribute('data-font', 'space-grotesk');
+                } else if (val === 'phikeqe') {
+                    document.documentElement.setAttribute('data-font', 'phikeqe');
+                } else {
+                    document.documentElement.removeAttribute('data-font');
+                }
+            });
+        }
+
+        // Chat Notifications preference (default ON)
+        const toggleChatNotifications = document.getElementById('toggle-chat-notifications');
+        if (toggleChatNotifications) {
+            toggleChatNotifications.checked = localStorage.getItem('tb_chat_notifications_enabled') !== 'false';
+            toggleChatNotifications.addEventListener('change', (e) => {
+                localStorage.setItem('tb_chat_notifications_enabled', e.target.checked ? 'true' : 'false');
+            });
+        }
+
+        // Reset Welcome and return to Home, where the new flow starts.
+        document.getElementById('btn-reset-welcome').onclick = () => {
+            storage.removeItem('tb_welcome_v2_complete');
+            storage.removeItem('tb_tutorial_played');
+            storage.removeItem('tb_tutorial_skipped');
+            storage.removeItem('tb_tutorial_step');
+            navigateWithFade('index.html');
+        };
+
+        // =========================================
+        // NAMEPLATES
+        // =========================================
+        const NAMEPLATE_RARITY_GROUPS = ['legendary', 'epic', 'rare', 'uncommon'];
+        const NAMEPLATE_RARITY_ORDER = Object.fromEntries(NAMEPLATE_RARITY_GROUPS.map((key, index) => [key, index]));
+
+        function renderNameplates() {
+            if (!window.NexusWallet) return;
+            const select = document.getElementById('select-nameplate');
+            const preview = document.getElementById('nameplate-preview');
+            if (!select || !preview) return;
+            const owned = new Set(NexusWallet.unlockedItems());
+            // Source order keeps each family together (all Neon variants in a
+            // row), then the groups themselves are separated by rarity. Locked
+            // plates are listed too, so the groups and the full collection are
+            // visible before anything is pulled.
+            const sourceOrder = new Map(NexusWallet.nameplates.map((item, index) => [item.id, index]));
+            const plates = NexusWallet.nameplates
+                .slice()
+                .sort((a, b) => ((NAMEPLATE_RARITY_ORDER[a.rarity] ?? 9) - (NAMEPLATE_RARITY_ORDER[b.rarity] ?? 9))
+                    || ((sourceOrder.get(a.id) ?? 0) - (sourceOrder.get(b.id) ?? 0)));
+            const profile = window.NexusProfile && NexusProfile.get();
+            const previewName = profile ? profile.username : 'Your name';
+            const current = NexusWallet.getNameplate();
+            select.replaceChildren();
+            const none = document.createElement('option');
+            none.value = 'none';
+            none.textContent = owned.size ? 'None' : 'None — unlock nameplates in Loot Crates';
+            select.appendChild(none);
+            NAMEPLATE_RARITY_GROUPS.forEach(rarityKey => {
+                const group = plates.filter(item => item.rarity === rarityKey);
+                if (!group.length) return;
+                const rarity = window.NexusLoot && NexusLoot.RARITIES[rarityKey];
+                const optgroup = document.createElement('optgroup');
+                optgroup.label = rarity ? rarity.label : rarityKey;
+                group.forEach(item => {
+                    const isOwned = owned.has(item.id);
+                    const option = document.createElement('option');
+                    option.value = item.id;
+                    option.textContent = isOwned ? item.name : item.name + ' — Locked';
+                    option.disabled = !isOwned;
+                    optgroup.appendChild(option);
+                });
+                select.appendChild(optgroup);
+            });
+            select.value = plates.some(item => item.id === current && owned.has(item.id)) ? current : 'none';
+            preview.textContent = previewName;
+            NexusWallet.applyNameplate(preview);
+        }
+
+        const nameplateSelect = document.getElementById('select-nameplate');
+        if (nameplateSelect) {
+            nameplateSelect.addEventListener('change', () => {
+                // setNameplate emits nexus-nameplate-change, which redraws the
+                // list; calling renderNameplates here would rebuild it twice.
+                NexusWallet.setNameplate(nameplateSelect.value);
+            });
+        }
+
+        if (window.NexusWallet) {
+            renderNameplates();
+            window.addEventListener('nexus-item-unlocked', renderNameplates);
+            window.addEventListener('nexus-nameplate-change', renderNameplates);
+        }
+
+        // =========================================
+        // DEVELOPER MODE & "TO BE REMOVED" SYSTEM
+        // =========================================
+        const devModeSection = document.getElementById('dev-mode-settings-section');
+        const devReportedCountEl = document.getElementById('dev-reported-count');
+        const modalReportedCountEl = document.getElementById('modal-reported-count');
+        const btnViewReported = document.getElementById('btn-view-reported-games');
+        const devReportedModal = document.getElementById('dev-reported-modal-overlay');
+        const devReportedTextarea = document.getElementById('dev-reported-text');
+        const devReportedItemsContainer = document.getElementById('dev-reported-items-container');
+        const btnCloseModal = document.getElementById('btn-close-reported-modal');
+        const btnCloseModalX = document.getElementById('btn-close-reported-modal-x');
+        const btnCopyFullList = document.getElementById('btn-copy-reported-list');
+        const btnCopyIdsOnly = document.getElementById('btn-copy-reported-ids');
+        const btnClearList = document.getElementById('btn-clear-reported-list');
+
+        function getReportedGamesList() {
+            try {
+                return JSON.parse(localStorage.getItem('tb_dev_reported_games') || '[]');
+            } catch(e) { return []; }
+        }
+
+        function saveReportedGamesList(list) {
+            localStorage.setItem('tb_dev_reported_games', JSON.stringify(list));
+            updateDevModeUI();
+            try {
+                window.dispatchEvent(new Event('storage'));
+            } catch(err) {}
+        }
+
+        function formatReportedText(list) {
+            if (!list || list.length === 0) {
+                return 'No games currently reported in the "To Be Removed" list.\nTurn Dev Mode ON in the Game Stash and click the report icon next to any game to queue it here.';
+            }
+            let out = `=== GAME STASH - TO BE REMOVED LIST (${list.length} ${list.length === 1 ? 'game' : 'games'}) ===\n\n`;
+            list.forEach((item, idx) => {
+                const dateStr = item.reportedAt ? new Date(item.reportedAt).toLocaleString() : 'N/A';
+                out += `${idx + 1}. Title: ${item.title || 'Unknown Title'}\n`;
+                out += `   Unique ID: ${item.id}\n`;
+                out += `   Source File: ${item.file || 'N/A'}\n`;
+                if (item.section) out += `   Section: ${item.section}\n`;
+                out += `   Reported: ${dateStr}\n\n`;
+            });
+            out += `=================================================\n`;
+            out += `Unique IDs only (for direct code removal):\n`;
+            out += list.map(i => i.id).join('\n');
+            return out;
+        }
+
+        function renderReportedItemsCards(list) {
+            if (!devReportedItemsContainer) return;
+            devReportedItemsContainer.innerHTML = '';
+            if (!list || list.length === 0) return;
+
+            list.forEach((item, idx) => {
+                const row = document.createElement('div');
+                row.style.cssText = 'display:flex; justify-content:space-between; align-items:center; background:rgba(255,255,255,0.06); padding:8px 12px; border-radius:8px; border:1px solid rgba(239,83,80,0.3); font-size:13px; text-align:left;';
+                
+                const info = document.createElement('div');
+                info.style.cssText = 'display:flex; flex-direction:column; gap:2px; overflow:hidden;';
+                info.innerHTML = `<span style="font-weight:700; color:var(--text-color);">${idx + 1}. ${item.title}</span><code style="font-size:11.5px; color:#ff8a80;">${item.id}</code>`;
+                
+                const removeBtn = document.createElement('button');
+                removeBtn.type = 'button';
+                removeBtn.title = 'Remove from report list';
+                removeBtn.textContent = '✖';
+                removeBtn.style.cssText = 'background:rgba(244,67,54,0.2); border:1px solid #d32f2f; color:#ff8a80; border-radius:6px; width:26px; height:26px; cursor:pointer; font-weight:bold; font-size:13px; line-height:1; display:flex; align-items:center; justify-content:center;';
+                removeBtn.onclick = () => {
+                    const updated = getReportedGamesList().filter(g => g.id !== item.id);
+                    saveReportedGamesList(updated);
+                    openReportedModal();
+                };
+
+                row.appendChild(info);
+                row.appendChild(removeBtn);
+                devReportedItemsContainer.appendChild(row);
+            });
+        }
+
+        function openReportedModal() {
+            const list = getReportedGamesList();
+            if (devReportedTextarea) devReportedTextarea.value = formatReportedText(list);
+            if (modalReportedCountEl) modalReportedCountEl.textContent = String(list.length);
+            renderReportedItemsCards(list);
+            if (devReportedModal) devReportedModal.classList.add('active');
+        }
+
+        function closeReportedModal() {
+            if (devReportedModal) devReportedModal.classList.remove('active');
+        }
+
+        function updateDevModeUI() {
+            const isDev = storage.getItem('tb_dev_mode') === 'true';
+            document.documentElement.classList.toggle('dev-mode', isDev);
+            if (devModeSection) {
+                devModeSection.style.display = isDev ? 'block' : 'none';
+            }
+            const checkbox = document.getElementById('dev-mode-checkbox');
+            if (checkbox) checkbox.checked = isDev;
+
+            const count = getReportedGamesList().length;
+            if (devReportedCountEl) devReportedCountEl.textContent = String(count);
+            if (modalReportedCountEl) modalReportedCountEl.textContent = String(count);
+        }
+
+        // Bottom-left Proximity Dev Mode Widget in Settings
+        const devWidget = document.getElementById('nexus-dev-mode-widget');
+        const devCheckbox = document.getElementById('dev-mode-checkbox');
+
+        if (devCheckbox && devWidget) {
+            devCheckbox.addEventListener('change', (e) => {
+                const enabled = e.target.checked;
+                storage.setItem('tb_dev_mode', enabled ? 'true' : 'false');
+                updateDevModeUI();
+                try {
+                    window.dispatchEvent(new Event('storage'));
+                } catch(err) {}
+            });
+
+            document.addEventListener('mousemove', (e) => {
+                const dist = Math.hypot(e.clientX, window.innerHeight - e.clientY);
+                if (dist < 160) {
+                    devWidget.classList.add('near-cursor');
+                } else {
+                    devWidget.classList.remove('near-cursor');
+                }
+            }, { passive: true });
+        }
+
+        if (btnViewReported) {
+            btnViewReported.addEventListener('click', openReportedModal);
+        }
+        if (btnCloseModal) btnCloseModal.addEventListener('click', closeReportedModal);
+        if (btnCloseModalX) btnCloseModalX.addEventListener('click', closeReportedModal);
+        if (devReportedModal) {
+            devReportedModal.addEventListener('click', (e) => {
+                if (e.target === devReportedModal) closeReportedModal();
+            });
+        }
+
+        if (btnCopyFullList) {
+            btnCopyFullList.addEventListener('click', async () => {
+                const list = getReportedGamesList();
+                const text = formatReportedText(list);
+                try {
+                    await navigator.clipboard.writeText(text);
+                    const orig = btnCopyFullList.textContent;
+                    btnCopyFullList.textContent = 'Copied Full List!';
+                    setTimeout(() => { btnCopyFullList.textContent = orig; }, 1800);
+                } catch(err) {
+                    if (devReportedTextarea) {
+                        devReportedTextarea.select();
+                        document.execCommand('copy');
+                        const orig = btnCopyFullList.textContent;
+                        btnCopyFullList.textContent = 'Copied!';
+                        setTimeout(() => { btnCopyFullList.textContent = orig; }, 1800);
+                    }
+                }
+            });
+        }
+
+        if (btnCopyIdsOnly) {
+            btnCopyIdsOnly.addEventListener('click', async () => {
+                const list = getReportedGamesList();
+                const text = list.map(i => i.id).join('\n');
+                try {
+                    await navigator.clipboard.writeText(text || 'No IDs');
+                    const orig = btnCopyIdsOnly.textContent;
+                    btnCopyIdsOnly.textContent = 'Copied IDs!';
+                    setTimeout(() => { btnCopyIdsOnly.textContent = orig; }, 1800);
+                } catch(err) {
+                    alert('Could not copy to clipboard.');
+                }
+            });
+        }
+
+        if (btnClearList) {
+            btnClearList.addEventListener('click', async () => {
+                const list = getReportedGamesList();
+                if (list.length === 0) return;
+                const ok = await nexusConfirm(`Are you sure you want to clear all ${list.length} reported games from the "To Be Removed" list?`);
+                if (ok) {
+                    saveReportedGamesList([]);
+                    openReportedModal();
+                    await nexusAlert('Reported list cleared.');
+                }
+            });
+        }
+
+        updateDevModeUI();
+
+        window.addEventListener('storage', (e) => {
+            if (e.key === 'tb_dev_mode' || e.key === 'tb_dev_reported_games') {
+                updateDevModeUI();
+                if (devReportedModal && devReportedModal.classList.contains('active')) {
+                    openReportedModal();
+                }
+            }
+        });
+
+    </script>
+    <script src="online-presence.js?v=9" defer></script>
+</body>
+</html>

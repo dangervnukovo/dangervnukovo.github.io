@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>New Tab</title>
+    <link rel="icon" id="dynamic-favicon" type="image/png" href="Assets/newtab.png">
+    <link rel="shortcut icon" type="image/png" href="Assets/newtab.png">
+    <script src="perf-boot.js?v=1"></script>
+    <link rel="stylesheet" href="style.css?v=152">
+    <style>
+        /* This page is a single button on a standby screen, so it does not use
+           the webfont, the 1280x720 placeholder bitmap or the presence poller.
+           System UI at every size keeps it to one stylesheet and a gradient. */
+        body.game-standby-active,
+        body.game-standby-active button,
+        body.game-standby-active .nexus-transition-label {
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
+        }
+        .game-standby-background {
+            background-image: radial-gradient(circle at 50% 30%, var(--panel-bg-alt) 0%, var(--panel-bg) 60%, var(--bg-color) 100%) !important;
+            object-fit: cover;
+        }
+    </style>
+        <script>
+        (function () {
+            try {
+                var storage = window.nexusStorage || window.localStorage;
+                var font = storage.getItem('tb_font_choice') || 'google-sans-flex';
+                if (font === 'space-grotesk') document.documentElement.setAttribute('data-font', 'space-grotesk');
+                else if (font === 'phikeqe') document.documentElement.setAttribute('data-font', 'phikeqe');
+                // An explicit Dark/Light choice wins; otherwise follow the
+                // browser's colour scheme, including when it changes.
+                var themeQuery = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)');
+                var applyTheme = function () {
+                    var saved = storage.getItem('tb_theme');
+                    var theme = saved === 'light' || saved === 'dark'
+                        ? saved
+                        : (themeQuery && !themeQuery.matches ? 'light' : 'dark');
+                    document.documentElement.classList.toggle('light-mode', theme === 'light');
+                    document.documentElement.setAttribute('data-resolved-theme', theme);
+                };
+                applyTheme();
+                if (themeQuery) {
+                    if (themeQuery.addEventListener) themeQuery.addEventListener('change', applyTheme);
+                    else if (themeQuery.addListener) themeQuery.addListener(applyTheme);
+                }
+                window.addEventListener('storage', function (e) {
+                    if (!e.key || e.key === 'tb_theme') applyTheme();
+                });
+                window.__nexusApplyTheme = applyTheme;
+            } catch (error) {}
+            try {
+                var isDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+                var iconEl = document.getElementById('dynamic-favicon');
+                if (iconEl && isDark) iconEl.href = 'Assets/newtabLight.png';
+                var mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
+                if (mediaQuery) {
+                    var updateIcon = function(e) {
+                        var href = e.matches ? 'Assets/newtabLight.png' : 'Assets/newtab.png';
+                        if (iconEl) iconEl.href = href;
+                    };
+                    if (mediaQuery.addEventListener) mediaQuery.addEventListener('change', updateIcon);
+                    else if (mediaQuery.addListener) mediaQuery.addListener(updateIcon);
+                }
+            } catch (error) {}
+        })();
+    </script>
+<script src="nexus-theme.js?v=10"></script>
+<script src="nexus-icons.js?v=5" defer></script>
+</head>
+<body class="game-standby-active">
+    <main class="game-standby-screen">
+        <img class="game-standby-background" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="" aria-hidden="true">
+        <button type="button" id="game-standby-back" class="game-standby-back">Back to Games</button>
+        <div id="page-fade-overlay" class="fade-out">
+            <div class="nexus-transition-content"><img src="Assets/loadingRoll.gif" alt=""><span class="nexus-transition-label"></span></div>
+        </div>
+    </main>
+    <div id="nexus-red-confirm-overlay">
+        <div class="red-confirm-box">
+            <div id="nexus-red-confirm-title">Warning</div>
+            <div id="nexus-red-confirm-msg">Opening multiple games can cause low performance or bugs. Are you sure you want to continue?</div>
+            <div style="display:flex; gap:14px; justify-content:center; margin-top:8px;">
+                <button id="nexus-red-confirm-ok" class="red-dialog-ok-btn">OK</button>
+                <button id="nexus-red-confirm-cancel" class="red-dialog-cancel-btn green-game-cancel-btn">Cancel</button>
+            </div>
+        </div>
+    </div>
+    <script>
+        (function () {
+            var screen = document.querySelector('.game-standby-screen');
+            var overlay = document.getElementById('page-fade-overlay');
+            var confirmOverlay = document.getElementById('nexus-red-confirm-overlay');
+            var returning = false;
+
+            function returnToGames() {
+                if (returning) return;
+                returning = true;
+                screen.classList.add('is-returning');
+                overlay.classList.add('is-loading');
+                window.setTimeout(function () {
+                    window.location.replace('carmeow.html');
+                }, 360);
+            }
+
+            document.querySelector('.game-standby-back').addEventListener('click', function () {
+                confirmOverlay.style.display = 'flex';
+                document.getElementById('nexus-red-confirm-ok').focus();
+            });
+            document.getElementById('nexus-red-confirm-ok').addEventListener('click', returnToGames);
+            document.getElementById('nexus-red-confirm-cancel').addEventListener('click', function () {
+                confirmOverlay.style.display = 'none';
+            });
+            confirmOverlay.addEventListener('click', function (event) {
+                if (event.target === confirmOverlay) confirmOverlay.style.display = 'none';
+            });
+            document.addEventListener('keydown', function (event) {
+                if (confirmOverlay.style.display !== 'flex') return;
+                if (event.key === 'Enter') {
+                    event.preventDefault();
+                    returnToGames();
+                } else if (event.key === 'Escape') {
+                    event.preventDefault();
+                    confirmOverlay.style.display = 'none';
+                }
+            });
+            // 1. Cross-tab BroadcastChannel listener (works across isolated renderer processes)
+            if (typeof BroadcastChannel === 'function') {
+                try {
+                    var sessionChannel = new BroadcastChannel('nexus-game-session');
+                    sessionChannel.addEventListener('message', function (event) {
+                        if (event.data && event.data.type === 'nexus-popup-closed') returnToGames();
+                    });
+                } catch (e) {}
+            }
+
+            // 2. Storage event listener (fallback across isolated renderer processes)
+            window.addEventListener('storage', function (event) {
+                if (event.key === 'nexus_popup_closed') returnToGames();
+            });
+
+            // 3. PostMessage listener (legacy fallback)
+            window.addEventListener('message', function (event) {
+                if (event.data && event.data.type === 'nexus-popup-closed') returnToGames();
+            });
+        })();
+    </script>
+</body>
+</html>

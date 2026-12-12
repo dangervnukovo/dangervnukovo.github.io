@@ -1,0 +1,11 @@
+{
+  "_version": "4.34.1",
+  "hosting": {
+    "public": ".",
+    "ignore": [
+      "firebase.json",
+      "**/.*",
+      "**/node_modules/**"
+    ]
+  }
+}

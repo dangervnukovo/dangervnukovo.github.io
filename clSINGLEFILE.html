@@ -1,0 +1,1888 @@
+<!-- nexus-version: 4.47.13 -->
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>Nexus Files</title>
+    <script src="perf-boot.js?v=1"></script>
+    <link rel="stylesheet" href="style.css?v=152"><link rel="preload" href="Assets/GoogleSansFlex.woff2" as="font" type="font/woff2" crossorigin>
+    <script>
+        (function() {
+            // An explicit Dark/Light choice wins; otherwise follow the
+            // browser's colour scheme, including when it changes.
+            const themeQuery = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)');
+            const applyTheme = () => {
+                const saved = localStorage.getItem('tb_theme');
+                const theme = saved === 'light' || saved === 'dark'
+                    ? saved
+                    : (themeQuery && !themeQuery.matches ? 'light' : 'dark');
+                document.documentElement.classList.toggle('light-mode', theme === 'light');
+                document.documentElement.setAttribute('data-resolved-theme', theme);
+            };
+            applyTheme();
+            if (themeQuery) {
+                if (themeQuery.addEventListener) themeQuery.addEventListener('change', applyTheme);
+                else if (themeQuery.addListener) themeQuery.addListener(applyTheme);
+            }
+            window.addEventListener('storage', e => {
+                if (!e.key || e.key === 'tb_theme') applyTheme();
+            });
+            window.__nexusApplyTheme = applyTheme;
+            const font = localStorage.getItem('tb_font_choice');
+            if (font === 'space-grotesk') document.documentElement.setAttribute('data-font', 'space-grotesk');
+            else if (font === 'phikeqe') document.documentElement.setAttribute('data-font', 'phikeqe');
+            if (localStorage.getItem('tb_dev_mode') === 'true') document.documentElement.classList.add('dev-mode');
+        })();
+    </script>
+<script src="nexus-theme.js?v=10"></script>
+<script src="nexus-icons.js?v=5" defer></script>
+    <style>
+        @font-face { font-family: 'Space Grotesk'; src: url('Assets/SpaceGrotesk-Regular.ttf') format('truetype'); font-weight: 400; font-display: swap; }
+        @font-face { font-family: 'Space Grotesk'; src: url('Assets/SpaceGrotesk-Medium.ttf') format('truetype'); font-weight: 500; font-display: swap; }
+        @font-face { font-family: 'Space Grotesk'; src: url('Assets/SpaceGrotesk-SemiBold.ttf') format('truetype'); font-weight: 600; font-display: swap; }
+        @font-face { font-family: 'Space Grotesk'; src: url('Assets/SpaceGrotesk-Bold.ttf') format('truetype'); font-weight: 700; font-display: swap; }
+
+        :root {
+            --bg-color: #130d22;
+            --text-color: #ffffff;
+            --panel-bg: rgba(26, 16, 43, 0.3);
+            --panel-bg-alt: #1c1430;
+            --btn-bg: var(--accent-btn-bg);
+            --btn-bg-hover: var(--accent-btn-bg-hover);
+            --border-color: rgba(220, 210, 240, 0.3);
+        }
+
+        html.light-mode {
+            --bg-color: #eae6f0;
+            --text-color: #120c1f;
+            --panel-bg: rgba(220, 214, 232, 0.3);
+            --panel-bg-alt: #dcd6e8;
+            --btn-bg: var(--accent-btn-bg);
+            --btn-bg-hover: var(--accent-btn-bg-hover);
+            --border-color: rgba(18, 12, 31, 0.2);
+        }
+
+        body, input, button, select, textarea {
+            font-family: var(--app-font, 'Google Sans Flex', sans-serif);
+        }
+
+        body {
+            background: var(--bg-color);
+            color: var(--text-color);
+            height: auto;
+            min-height: 100vh;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            overflow: visible;
+        }
+
+        .sidebar {
+            position: fixed;
+            left: 0;
+            top: 0;
+            width: 44px;
+            height: 100vh;
+            background: var(--panel-bg);
+            padding: 6px 3px;
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            overflow-y: hidden;
+            box-shadow: 2px 0 10px rgba(0, 0, 0, 0.3);
+            z-index: 1000;
+            box-sizing: border-box;
+        }
+
+        .sidebar::-webkit-scrollbar {
+            width: 4px;
+        }
+
+        .sidebar::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .sidebar::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.3);
+            border-radius: 2px;
+        }
+
+        .sidebar-btn {
+            background: var(--btn-bg);
+            border: none;
+            width: 36px;
+            height: calc((100vh - 16px) / 28);
+            max-height: 34px;
+            min-height: 18px;
+            border-radius: 4px !important;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: clamp(10px, 1.8vh, 13px);
+            font-weight: 700;
+            cursor: pointer;
+            transition: background 0.15s ease, transform 0.15s ease;
+            color: var(--text-color);
+            flex: 1 1 auto;
+            margin: 0 auto;
+            contain: layout paint;
+        }
+
+        .sidebar-btn:hover {
+            background: var(--btn-bg-hover);
+            transform: scale(1.05);
+        }
+
+        .sidebar-btn.empty {
+            opacity: 0.4;
+            cursor: default;
+        }
+
+        .sidebar-btn.empty:hover {
+            transform: none;
+            background: var(--panel-bg-alt);
+        }
+
+        .main-content {
+            margin-left: 55px;
+            flex: 1;
+            padding: 20px;
+        }
+
+        .main-content > h1,
+        .main-content > h2,
+        .main-content > header,
+        .main-content > div:not(#search-container):not(#featured-lists-container):not(#sections-container):not(#search-results-container) {
+            display: none !important;
+        }
+
+        h1 {
+            color: var(--text-color);
+            text-align: center;
+            margin-bottom: 30px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+        }
+
+        .letter-section {
+            margin-bottom: 40px;
+            padding: 0 20px;
+            max-width: 900px;
+            margin-left: auto;
+            margin-right: auto;
+            min-height: 100px;
+            scroll-margin-top: 100px;
+        }
+
+        .letter-section.empty {
+            opacity: 0.5;
+        }
+
+        .letter-header {
+            color: var(--text-color);
+            font-size: 32px;
+            font-weight: bold;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 3px solid var(--border-color);
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+        }
+
+        .buttons-container {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .empty-message {
+            color: var(--text-color);
+            opacity: 0.6;
+            font-style: italic;
+            text-align: center;
+            padding: 20px;
+        }
+
+        /* ---- Game button wrapper (holds button + bookmark icon) ---- */
+        .game-btn-wrapper {
+            position: relative;
+            width: 100%;
+            max-width: 600px;
+        }
+
+        .game-btn-wrapper input[type="button"] {
+            background: var(--btn-bg);
+            border: none;
+            padding: 15px 30px;
+            font-family: inherit;
+            font-size: 16px;
+            font-weight: 500;
+            border-radius: 8px;
+            cursor: pointer;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            transition: all 0.3s ease;
+            width: 100%;
+            color: var(--text-color);
+            text-align: left;
+        }
+
+        .game-btn-wrapper:hover input[type="button"] {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 12px rgba(0, 0, 0, 0.2);
+            background: var(--btn-bg-hover);
+        }
+
+        .game-btn-wrapper:active input[type="button"] {
+            transform: translateY(0);
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        /* ---- Search placeholder text color ---- */
+        #searchInput::placeholder {
+            color: var(--text-color);
+            font-weight: bold;
+            opacity: 0.7;
+        }
+
+        #search-container { gap: 12px !important; }
+        .surprise-me-btn { --expanded-width: 174px; flex: 0 0 auto; }
+        .slots-dev-btn { display: none; --expanded-width: 150px; flex: 0 0 auto; }
+        html.dev-mode .slots-dev-btn { display: inline-flex; }
+
+        .search-results-container {
+            display: none;
+            flex-direction: column;
+            gap: 10px;
+            align-items: center;
+            max-width: 900px;
+            margin: 0 auto 40px;
+            padding: 0 20px;
+        }
+
+        .search-no-results {
+            color: var(--text-color);
+            opacity: 0.65;
+            font-style: italic;
+            text-align: center;
+            padding: 20px;
+        }
+
+        #featured-lists-container {
+            width: 100%;
+            max-width: none;
+            margin: -16px 0 28px;
+            padding: 0 16px;
+            box-sizing: border-box;
+        }
+
+        .stash-featured-list {
+            margin: 0 0 18px;
+        }
+
+        .stash-featured-heading {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin: 0 0 8px 2px;
+            color: var(--text-color);
+            font-family: var(--app-font, 'Google Sans Flex', sans-serif);
+            font-size: 17px;
+            font-weight: 700;
+            line-height: 1.2;
+        }
+
+        .stash-featured-heading img {
+            width: 19px;
+            height: 19px;
+            object-fit: contain;
+        }
+
+        .stash-featured-viewport {
+            position: relative;
+            overflow: hidden;
+            scrollbar-width: none;
+            overscroll-behavior-x: contain;
+            touch-action: pan-y;
+            border-radius: 10px;
+            -webkit-mask-image: linear-gradient(to right, transparent 0, #000 28px, #000 calc(100% - 28px), transparent 100%);
+            mask-image: linear-gradient(to right, transparent 0, #000 28px, #000 calc(100% - 28px), transparent 100%);
+            cursor: default;
+        }
+
+        .stash-featured-viewport::-webkit-scrollbar { display: none; }
+        .stash-featured-viewport.is-interactive {
+            cursor: grab;
+            -webkit-mask-image: none;
+            mask-image: none;
+        }
+        .stash-featured-viewport.is-dragging { cursor: grabbing; }
+
+        .stash-featured-empty {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            padding: 0 34px;
+            color: var(--text-color);
+            font-family: var(--app-font, 'Google Sans Flex', sans-serif);
+            font-size: 12px;
+            font-style: italic;
+            opacity: .55;
+            pointer-events: none;
+        }
+
+        .stash-featured-empty[hidden] { display: none; }
+
+        .stash-featured-track {
+            display: flex;
+            align-items: stretch;
+            gap: 10px;
+            width: max-content;
+            min-height: 74px;
+            box-sizing: border-box;
+            padding: 4px 5px 9px;
+            will-change: transform;
+        }
+
+        .stash-list-card {
+            position: relative;
+            flex: 0 0 174px;
+            width: 174px;
+            isolation: isolate;
+        }
+
+        .stash-list-card.is-buffer-card { pointer-events: none; }
+
+        .stash-list-game-button {
+            position: relative;
+            display: block;
+            overflow: hidden;
+            width: 100%;
+            height: 58px;
+            padding: 9px 27px 9px 12px;
+            border: 0;
+            border-radius: 9px;
+            background: var(--btn-bg);
+            color: var(--text-color);
+            box-shadow: 0 3px 8px rgba(0, 0, 0, .18);
+            font: 600 13px/1.25 var(--app-font, 'Google Sans Flex', sans-serif);
+            text-align: left;
+            text-overflow: ellipsis;
+            cursor: pointer;
+            transition: transform .2s ease, background .2s ease, box-shadow .2s ease;
+        }
+
+        #featured-lists-container .stash-list-game-button {
+            background: var(--btn-bg) !important;
+            border: 0 !important;
+            border-radius: 9px !important;
+            color: var(--text-color) !important;
+            text-shadow: none !important;
+            box-shadow: 0 3px 8px rgba(0, 0, 0, .18) !important;
+        }
+
+        .stash-list-game-button:hover {
+            transform: translateY(-2px);
+            background: var(--btn-bg-hover);
+            box-shadow: 0 6px 12px rgba(0, 0, 0, .24);
+        }
+
+        #featured-lists-container .stash-list-game-button:hover {
+            background: var(--btn-bg-hover) !important;
+            border: 0 !important;
+            border-radius: 9px !important;
+            color: var(--text-color) !important;
+            box-shadow: 0 6px 12px rgba(0, 0, 0, .24) !important;
+        }
+
+        .stash-list-game-button.bookmarked { opacity: .7; }
+        #featured-lists-container .stash-list-game-button.bookmarked { opacity: 1; }
+
+        .stash-list-rank {
+            position: absolute;
+            z-index: 3;
+            top: -3px;
+            right: -2px;
+            min-width: 20px;
+            height: 20px;
+            padding: 0 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 0;
+            border-radius: 4px;
+            background: #55505f;
+            color: #fff;
+            font-size: 10px;
+            font-family: var(--app-font, 'Google Sans Flex', sans-serif);
+            font-weight: 900;
+            line-height: 1;
+            transform: rotate(10deg);
+            box-shadow: 0 2px 5px rgba(0, 0, 0, .3);
+            pointer-events: none;
+        }
+
+        #featured-lists-container .stash-list-card.rank-gold .stash-list-game-button,
+        #featured-lists-container .stash-list-card.rank-gold .stash-list-game-button:hover { background: #d6ad43 !important; color: #352500 !important; }
+        #featured-lists-container .stash-list-card.rank-silver .stash-list-game-button,
+        #featured-lists-container .stash-list-card.rank-silver .stash-list-game-button:hover { background: #aeb5c3 !important; color: #252a34 !important; }
+        #featured-lists-container .stash-list-card.rank-bronze .stash-list-game-button,
+        #featured-lists-container .stash-list-card.rank-bronze .stash-list-game-button:hover { background: #b87345 !important; color: #351b0b !important; }
+        /* Ranks 4-10 always sit on the same dark gray card, so their labels stay
+           white in light mode too instead of turning dark on dark. */
+        #featured-lists-container .stash-list-card.rank-gray .stash-list-game-button,
+        #featured-lists-container .stash-list-card.rank-gray .stash-list-game-button:hover { background: #2f343b !important; color: #ffffff !important; }
+        .stash-list-card.rank-gold .stash-list-rank { background: #edc64b; color: #382600; }
+        .stash-list-card.rank-silver .stash-list-rank { background: #c8cfda; color: #2a3039; }
+        .stash-list-card.rank-bronze .stash-list-rank { background: #c47a49; color: #351b0b; }
+
+        .stash-list-card.has-shine .stash-list-game-button::after {
+            content: '';
+            position: absolute;
+            z-index: 2;
+            top: -12%;
+            bottom: -12%;
+            left: 21%;
+            width: 30%;
+            background: rgba(255, 255, 255, .12);
+            transform: skewX(-35deg);
+            pointer-events: none;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .stash-list-game-button { transition: none; }
+        }
+
+        body.stash-searching .main-content > h1,
+        body.stash-searching .main-content > h2 {
+            display: none;
+        }
+
+        body.stash-searching #featured-lists-container { display: none; }
+
+        body.stash-searching #search-container {
+            margin-bottom: 15px !important;
+        }
+
+        body.stash-searching .search-results-container {
+            display: flex;
+        }
+
+        /* Search mode is a flat result list: no section intrinsic height or margins
+           should remain behind hidden buttons. */
+        body.stash-searching .search-results-container.has-matches {
+            display: none;
+        }
+        body.stash-searching .letter-section.search-visible {
+            min-height: 0;
+            margin-bottom: 12px;
+            padding-top: 0;
+            padding-bottom: 0;
+        }
+
+        body.stash-searching .letter-header,
+        body.stash-searching .empty-message {
+            display: none;
+        }
+
+        @media (max-width: 768px) {
+            .sidebar {
+                width: 60px;
+                padding: 15px 5px;
+            }
+
+            .sidebar-btn {
+                padding: 8px;
+                font-size: 16px;
+            }
+
+            .main-content {
+                margin-left: 70px;
+            }
+        }
+
+        @keyframes floatUpFade {
+            0% { transform: translateY(0); opacity: 1; }
+            100% { transform: translateY(-50px); opacity: 0; }
+        }
+        @keyframes floatUpFadeSlow {
+            0% { transform: translateY(0); opacity: 1; }
+            100% { transform: translateY(-40px); opacity: 0; }
+        }
+        .floating-added-text {
+            position: fixed;
+            pointer-events: none;
+            color: #4CAF50;
+            font-weight: bold;
+            font-size: 20px;
+            text-shadow: -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000;
+            z-index: 10000;
+            animation: floatUpFade 1s ease-out forwards;
+        }
+        .floating-already-added-text {
+            position: fixed;
+            pointer-events: none;
+            color: #FF9800;
+            font-weight: bold;
+            font-size: 20px;
+            text-shadow: -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000;
+            z-index: 10000;
+            animation: floatUpFadeSlow 2s ease-out forwards;
+        }
+    </style>
+</head>
+
+<body>
+
+
+    <div class="sidebar" id="sidebar">
+    </div>
+
+    <div class="main-content">
+        <div id="search-container"
+            style="position: sticky; top: 0; padding: 15px 0; background: var(--panel-bg-alt); z-index: 900; display: flex; justify-content: center; align-items: center; gap: 10px; margin-bottom: 30px; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
+            <input type="text" placeholder="Search..." id="searchInput"
+                style="padding: 13px; width: 100%; max-width: 420px; border-radius: 8px; border: none; box-shadow: 0 2px 4px rgba(156, 39, 176, 0.1); background: var(--btn-bg); color: var(--text-color);">
+            <button type="button" class="material-nav-btn surprise-me-btn" id="surprise-me-btn" aria-label="Surprise Me" title="Add a random game to your sidebar">
+                <img src="Assets/Gift.svg" alt=""><span>Surprise Me</span>
+            </button>
+            <button type="button" class="material-nav-btn slots-dev-btn" id="slots-dev-btn" aria-label="Slots Dev" title="Preview the slot machine without adding a game">
+                <img src="Assets/Gift.svg" alt=""><span>Slots Dev</span>
+            </button>
+        </div>
+
+        <div id="featured-lists-container" aria-label="Game lists"></div>
+
+        <div id="sections-container">
+        </div>
+    </div>
+
+    <script src="game-title-utils.js?v=49"></script>
+    <script>
+        // --- INTERCEPT NEW TABS: Keep games inside the platform ---
+        window.open = function(url) {
+            if (url && window.parent && typeof window.parent.loadGame === 'function') {
+                // Try to find if this URL matches any button to get a better title
+                let displayTitle = 'Stash Game';
+                const matchedBtn = document.querySelector(`input[data-original-value="${url}"]`);
+                if (matchedBtn) displayTitle = matchedBtn.value;
+
+                window.parent.loadGame({
+                    id: 'ugs_' + encodeURIComponent(url),
+                    title: displayTitle,
+                    type: 'url',
+                    url: url
+                });
+                return { focus: () => {}, close: () => {} }; // Mock window object
+            }
+            window.location.href = url;
+            return null;
+        };
+
+        let stashButtonIndex = 0;
+        const bookmarkedSourceKeys = new Set();
+        const EXTRA_STASH_APPS = [
+            { sourceFile: 'balatro.html', externalUrl: 'balatro.html', displayName: 'Balatro', letter: 'B' },
+            { sourceFile: 'battlebeavers.html', externalUrl: 'battlebeavers.html', displayName: 'battle beavers', letter: 'B' },
+            { sourceFile: 'resent.html', externalUrl: 'resent.html', displayName: 'Resent Client', letter: 'R' },
+            { sourceFile: 'slope.html', externalUrl: 'slope.html', displayName: 'Slope OG', letter: 'S' },
+            { sourceFile: 'SpaceflightSimulator/sfs.html', externalUrl: 'SpaceflightSimulator/sfs.html', displayName: 'Spaceflight Simulator', letter: 'S' },
+            { sourceFile: 'survivalrace/index.html', externalUrl: 'survivalrace/index.html', displayName: 'Survival Race', letter: 'S' },
+            { sourceFile: 'vus.html', externalUrl: 'vus.html', displayName: 'Vus Unblocked Tools', letter: 'V', skipLoadingScreen: true, keepLocalUrl: true, preserveStashTitle: true }
+        ];
+
+        const sectionsContainer = document.getElementById('sections-container');
+        const searchInput = document.getElementById('searchInput');
+        let searchLayoutIsUpdating = false;
+        let searchQueueTimer = null;
+        let bookmarkRefreshTimer = null;
+        let bookmarkRefreshInFlight = false;
+        let popularListRefreshInFlight = false;
+        let popularListRefreshQueued = false;
+        const FEATURED_LISTS = {
+            curated: {
+                title: 'Curated By Nexus',
+                icon: 'Assets/curated.svg',
+                gameIds: [],
+                emptyText: 'Oops! Nexus is trying to find some good games... come back later to see the list!'
+            },
+            popular: { title: 'What Users are Playing', icon: 'Assets/popular.svg', source: 'popularity' }
+        };
+        const FEATURED_LIST_LIMIT = 20;
+        const searchResultsContainer = document.createElement('div');
+        searchResultsContainer.id = 'search-results-container';
+        searchResultsContainer.className = 'search-results-container';
+
+        const noResultsMessage = document.createElement('div');
+        noResultsMessage.className = 'search-no-results';
+        noResultsMessage.textContent = 'No matching games found.';
+        noResultsMessage.style.display = 'none';
+        searchResultsContainer.appendChild(noResultsMessage);
+        sectionsContainer.parentNode.insertBefore(searchResultsContainer, sectionsContainer);
+
+        // Blocklist of removed Game Stash IDs (managed by developer upon receiving reports)
+        const REMOVED_STASH_IDS = new Set([
+            'stash_extra_survivalrace_index_html',
+            'stash_s_clsurvivalracev2',
+            'stash_p_clpolytrackbutnotflagged',
+            'stash_p_clpolytrackbutnotflagged_1_'
+        ]);
+
+        const stashManifestMap = new Map();
+        const stashOccurrences = new Map();
+
+        function computeStashUniqueId(raw, sectionChar) {
+            const char = (sectionChar || '?').trim().toLowerCase();
+            const fileClean = String(raw || '').trim().replace(/[^a-zA-Z0-9_-]/g, '_').toLowerCase();
+            const key = `${char}:${fileClean}`;
+            const occ = (stashOccurrences.get(key) || 0) + 1;
+            stashOccurrences.set(key, occ);
+            return occ === 1 ? `stash_${char}_${fileClean}` : `stash_${char}_${fileClean}_dup${occ}`;
+        }
+
+        function getStashUniqueId(btn) {
+            if (btn.dataset.stashId) return btn.dataset.stashId;
+            const extraApp = EXTRA_STASH_APPS.find(app => 
+                app.sourceFile === btn.dataset.extraSource || 
+                app.sourceFile === btn.dataset.originalValue ||
+                app.displayName === btn.value
+            );
+            if (extraApp) {
+                const id = `stash_extra_${extraApp.sourceFile.replace(/[^a-zA-Z0-9_-]/g, '_')}`;
+                btn.dataset.stashId = id;
+                return id;
+            }
+
+            const raw = String(btn.dataset.originalValue || btn.value || '').trim();
+            const section = btn.closest('.letter-section');
+            const sectionChar = (section?.querySelector('.letter-header')?.textContent || '?').trim().toLowerCase();
+            const id = computeStashUniqueId(raw, sectionChar);
+            btn.dataset.stashId = id;
+            return id;
+        }
+
+        function getReportedGames() {
+            try {
+                return JSON.parse(localStorage.getItem('tb_dev_reported_games') || '[]');
+            } catch(e) { return []; }
+        }
+
+        function isGameReported(id) {
+            return getReportedGames().some(g => g.id === id);
+        }
+
+        function toggleReportGame(btn, id, e) {
+            let list = getReportedGames();
+            const existingIdx = list.findIndex(g => g.id === id);
+            const wrapper = btn.closest('.game-btn-wrapper');
+            const reportBtn = wrapper ? wrapper.querySelector('.stash-report-btn') : null;
+
+            if (existingIdx !== -1) {
+                list.splice(existingIdx, 1);
+                localStorage.setItem('tb_dev_reported_games', JSON.stringify(list));
+                if (reportBtn) {
+                    reportBtn.classList.remove('reported');
+                    reportBtn.title = 'Dev: Report game to be removed';
+                }
+                showReportToast('Removed from Report List', e, '#ff9800');
+            } else {
+                const title = btn.value || getStashDisplayName(btn.dataset.originalValue || id);
+                const rawFile = btn.dataset.originalValue || btn.dataset.extraSource || id;
+                const char = (btn.closest('.letter-section')?.querySelector('.letter-header')?.textContent || '?').trim();
+                list.push({
+                    id: id,
+                    title: title,
+                    file: rawFile,
+                    section: char,
+                    reportedAt: Date.now()
+                });
+                localStorage.setItem('tb_dev_reported_games', JSON.stringify(list));
+                if (reportBtn) {
+                    reportBtn.classList.add('reported');
+                    reportBtn.title = 'Dev: Reported (in To Be Removed list)';
+                }
+                showReportToast('Added to "To Be Removed" List!', e, '#ff5252');
+            }
+
+            try {
+                window.dispatchEvent(new Event('storage'));
+                if (window.parent && window.parent !== window) {
+                    window.parent.postMessage({ type: 'nexus-reported-games-updated' }, '*');
+                }
+            } catch(err) {}
+        }
+
+        function showReportToast(text, e, color) {
+            const floating = document.createElement('div');
+            floating.className = 'floating-reported-text';
+            floating.textContent = text;
+            if (color) floating.style.color = color;
+            floating.style.left = (e ? e.clientX : (window.innerWidth / 2 - 100)) + 'px';
+            floating.style.top = (e ? e.clientY - 25 : 100) + 'px';
+            document.body.appendChild(floating);
+            setTimeout(() => floating.remove(), 1200);
+        }
+
+        function ensureReportButton(wrapper, btn, uniqueId) {
+            if (!wrapper || wrapper.querySelector('.stash-report-btn')) return;
+            const reportBtn = document.createElement('button');
+            reportBtn.type = 'button';
+            reportBtn.className = 'stash-report-btn';
+            reportBtn.title = 'Dev: Report game to be removed';
+            reportBtn.setAttribute('aria-label', 'Report game');
+            const reportImg = document.createElement('img');
+            reportImg.src = 'Assets/report.svg';
+            reportImg.alt = 'Report';
+            reportBtn.appendChild(reportImg);
+
+            if (isGameReported(uniqueId)) {
+                reportBtn.classList.add('reported');
+                reportBtn.title = 'Dev: Reported (in To Be Removed list)';
+            }
+
+            reportBtn.onclick = (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                toggleReportGame(btn, uniqueId, e);
+            };
+            wrapper.appendChild(reportBtn);
+        }
+
+        function refreshReportButtonsState() {
+            const reported = new Set(getReportedGames().map(g => g.id));
+            document.querySelectorAll('.stash-report-btn').forEach(btn => {
+                const wrapper = btn.closest('.game-btn-wrapper');
+                const id = wrapper?.dataset.stashId;
+                if (id && reported.has(id)) {
+                    btn.classList.add('reported');
+                    btn.title = 'Dev: Reported (in To Be Removed list)';
+                } else {
+                    btn.classList.remove('reported');
+                    btn.title = 'Dev: Report game to be removed';
+                }
+            });
+        }
+
+        function getStashDisplayName(name, stripExtension = true) {
+            const normalizedFile = normalizeBookmarkFileName(name).toLowerCase();
+            const manifestItem = stashManifestMap.get(normalizedFile) ||
+                                 stashManifestMap.get(normalizedFile.replace(/\.html$/, ''));
+            if (manifestItem && manifestItem.title) return humanizeBookmarkDisplayName(manifestItem.title, false);
+            return humanizeBookmarkDisplayName(name, stripExtension);
+        }
+
+        function getLetterSections() {
+            return Array.from(sectionsContainer.querySelectorAll('.letter-section'));
+        }
+
+        function getExistingLetterSection(letter) {
+            const upper = letter.toUpperCase();
+            return getLetterSections().find(section => {
+                const header = section.querySelector('.letter-header');
+                return header && header.textContent.trim().toUpperCase() === upper;
+            });
+        }
+
+        function rememberSectionOrder() {
+            getLetterSections().forEach((section, index) => {
+                if (!section.dataset.stashSectionIndex) {
+                    section.dataset.stashSectionIndex = String(index);
+                }
+            });
+        }
+
+        function restoreSectionOrder() {
+            getLetterSections()
+                .sort((a, b) => Number(a.dataset.stashSectionIndex) - Number(b.dataset.stashSectionIndex))
+                .forEach(section => sectionsContainer.appendChild(section));
+        }
+
+        function resetSearchStyles() {
+            document.querySelectorAll('.letter-section, .letter-header, .empty-message, .game-btn-wrapper, #sections-container input[type="button"], .game-bookmark-btn')
+                .forEach(el => {
+                    el.style.display = '';
+                });
+        }
+
+        function createFeaturedList(listKey) {
+            const config = FEATURED_LISTS[listKey];
+            const section = document.createElement('section');
+            section.className = 'stash-featured-list';
+            section.dataset.listKey = listKey;
+
+            const heading = document.createElement('h2');
+            heading.className = 'stash-featured-heading';
+            const icon = document.createElement('img');
+            icon.src = config.icon;
+            icon.alt = '';
+            const title = document.createElement('span');
+            title.textContent = config.title;
+            heading.append(icon, title);
+
+            const viewport = document.createElement('div');
+            viewport.className = 'stash-featured-viewport';
+            viewport.setAttribute('role', 'region');
+            viewport.setAttribute('aria-label', `${config.title} games`);
+            viewport.tabIndex = 0;
+
+            const track = document.createElement('div');
+            track.className = 'stash-featured-track';
+            const emptyMessage = document.createElement('div');
+            emptyMessage.className = 'stash-featured-empty';
+            emptyMessage.textContent = config.emptyText || '';
+            emptyMessage.hidden = !config.emptyText;
+            viewport.append(track, emptyMessage);
+            section.append(heading, viewport);
+            return {
+                section,
+                viewport,
+                track,
+                emptyMessage,
+                listKey,
+                games: [],
+                originalCards: [],
+                bufferCards: [],
+                loopWidth: 0,
+                offset: 0,
+                velocity: 0,
+                pointerInside: false,
+                focusInside: false,
+                manualMode: false,
+                dragging: false,
+                dragged: false,
+                suppressClickUntil: 0,
+                flyAnimationFrame: 0,
+                flyCleanupTimer: 0
+            };
+        }
+
+        function makeFeaturedCard(game, rank, listKey, list) {
+            const card = document.createElement('div');
+            card.className = 'stash-list-card';
+            card.dataset.gameId = game.id;
+            card.dataset.gameOrder = String(rank - 1);
+            if (rank > 0 && rank <= 3) {
+                card.classList.add(`rank-${rank === 1 ? 'gold' : rank === 2 ? 'silver' : 'bronze'}`, 'has-shine');
+            } else if (rank <= 10) {
+                card.classList.add('rank-gray');
+            }
+
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'stash-list-game-button';
+            button.textContent = game.title;
+            button.dataset.originalValue = game.raw;
+            button.dataset.sourceKey = buildBookmarkSourceKey(game.raw);
+            button.title = `Add ${game.title} to your sidebar`;
+            button.addEventListener('click', event => {
+                event.preventDefault();
+                if (performance.now() < list.suppressClickUntil) return;
+                addBookmarkToSidebar(game.raw, event);
+            });
+            card.appendChild(button);
+
+            if (listKey === 'popular') {
+                const badge = document.createElement('span');
+                badge.className = 'stash-list-rank';
+                badge.textContent = String(rank);
+                badge.setAttribute('aria-label', `Rank ${rank}`);
+                card.appendChild(badge);
+            }
+            return card;
+        }
+
+        function fillFeaturedList(list, games) {
+            const track = list.track;
+            clearFeaturedCardFly(list);
+            track.replaceChildren();
+            track.style.paddingLeft = '';
+            list.games = games.slice(0, FEATURED_LIST_LIMIT);
+            if (list.emptyMessage) list.emptyMessage.hidden = games.length > 0 || !list.emptyMessage.textContent;
+            list.originalCards = list.games.map((game, index) => makeFeaturedCard(game, index + 1, list.listKey, list));
+            list.originalCards.forEach(card => track.appendChild(card));
+            list.offset = 0;
+            list.velocity = 0;
+            track.style.transform = 'translate3d(0, 0, 0)';
+            if (!list.manualMode) buildFeaturedAutoBuffer(list);
+        }
+
+        function buildFeaturedAutoBuffer(list) {
+            const track = list.track;
+            list.bufferCards = [];
+            list.loopWidth = 0;
+            track.style.paddingLeft = '';
+            track.replaceChildren(...list.originalCards);
+            if (!list.originalCards.length) return;
+
+            const firstOriginal = list.originalCards[0];
+            const firstCardRect = firstOriginal.getBoundingClientRect();
+            const viewportWidth = list.viewport.clientWidth;
+            const gap = parseFloat(getComputedStyle(track).columnGap) || 0;
+            const firstAdvance = firstCardRect.width + gap;
+            // The Stash is intentionally preloaded in a display:none iframe.
+            // Its cards then measure as zero width while the flex gap remains
+            // nonzero; trying to fill the offscreen buffer in that state never
+            // converges and can allocate DOM nodes until the tab exhausts RAM.
+            if (!Number.isFinite(viewportWidth) || viewportWidth <= 0 ||
+                !Number.isFinite(firstCardRect.width) || firstCardRect.width <= 0 ||
+                !Number.isFinite(firstAdvance) || firstAdvance <= 0) {
+                list.offset = 0;
+                track.style.transform = 'translate3d(0, 0, 0)';
+                return;
+            }
+            const visibleBufferWidth = viewportWidth + firstAdvance;
+            const sourceLeft = firstOriginal.getBoundingClientRect().left;
+            let firstBuffer = null;
+            let lastBufferRight = 0;
+            let index = 0;
+            const maxBufferCards = Math.min(64, Math.max(1, Math.ceil(visibleBufferWidth / firstAdvance) + 1));
+
+            // Preload past the visible edge by one whole card so the right side never reveals a late card.
+            while (index < maxBufferCards && lastBufferRight - (firstBuffer ? firstBuffer.getBoundingClientRect().left : 0) < visibleBufferWidth) {
+                const sourceCard = list.originalCards[index % list.originalCards.length];
+                const bufferCard = sourceCard.cloneNode(true);
+                bufferCard.classList.add('is-buffer-card');
+                bufferCard.setAttribute('aria-hidden', 'true');
+                bufferCard.style.transition = '';
+                bufferCard.style.transform = '';
+                bufferCard.querySelectorAll('button').forEach(button => { button.tabIndex = -1; });
+                track.appendChild(bufferCard);
+                list.bufferCards.push(bufferCard);
+                if (!firstBuffer) firstBuffer = bufferCard;
+                lastBufferRight = bufferCard.getBoundingClientRect().right;
+                index++;
+            }
+            list.loopWidth = firstBuffer ? firstBuffer.getBoundingClientRect().left - sourceLeft : 0;
+        }
+
+        function clearFeaturedCardFly(list) {
+            if (list.flyAnimationFrame) {
+                cancelAnimationFrame(list.flyAnimationFrame);
+                list.flyAnimationFrame = 0;
+            }
+            if (list.flyCleanupTimer) {
+                clearTimeout(list.flyCleanupTimer);
+                list.flyCleanupTimer = 0;
+            }
+            list.originalCards.forEach(card => {
+                card.style.transition = '';
+                card.style.transform = '';
+            });
+        }
+
+        function animateFeaturedCardsToRankedOrder(list, sourceRects, viewportRect) {
+            const track = list.track;
+            const duration = 420;
+            const animations = [];
+            list.originalCards.forEach(card => {
+                const order = Number(card.dataset.gameOrder);
+                const candidates = sourceRects.get(order) || [];
+                if (!candidates.length) return;
+                const targetRect = card.getBoundingClientRect();
+                const sourceRect = candidates.slice().sort((a, b) => {
+                    const distance = rect => rect.right < viewportRect.left
+                        ? viewportRect.left - rect.right
+                        : rect.left > viewportRect.right
+                            ? rect.left - viewportRect.right
+                            : 0;
+                    return distance(a) - distance(b);
+                })[0];
+                const startsOnscreen = sourceRect.right > viewportRect.left && sourceRect.left < viewportRect.right;
+                const endsOnscreen = targetRect.right > viewportRect.left && targetRect.left < viewportRect.right;
+                const deltaX = sourceRect.left - targetRect.left;
+                if ((!startsOnscreen && !endsOnscreen) || Math.abs(deltaX) < 1) return;
+                card.style.transition = 'none';
+                card.style.transform = `translateX(${deltaX}px)`;
+                animations.push(card);
+            });
+            if (!animations.length || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+                animations.forEach(card => {
+                    card.style.transition = '';
+                    card.style.transform = '';
+                });
+                return;
+            }
+            void track.offsetWidth;
+            list.flyAnimationFrame = requestAnimationFrame(() => {
+                list.flyAnimationFrame = 0;
+                animations.forEach(card => {
+                    card.style.transition = `transform ${duration}ms cubic-bezier(.22, 1, .36, 1)`;
+                    card.style.transform = 'translateX(0px)';
+                });
+                list.flyCleanupTimer = setTimeout(() => clearFeaturedCardFly(list), duration + 80);
+            });
+        }
+
+        function setFeaturedListManualMode(list, manual) {
+            if (list.manualMode === manual) return;
+            list.manualMode = manual;
+            list.velocity = 0;
+            list.viewport.classList.toggle('is-interactive', manual);
+            if (manual) {
+                const viewportRect = list.viewport.getBoundingClientRect();
+                const sourceCards = list.originalCards.concat(list.bufferCards);
+                const sourceRects = new Map();
+                sourceCards.forEach(card => {
+                    const order = Number(card.dataset.gameOrder);
+                    const rect = card.getBoundingClientRect();
+                    if (!sourceRects.has(order)) sourceRects.set(order, []);
+                    sourceRects.get(order).push(rect);
+                });
+                const hasVisibleBufferCard = list.bufferCards.some(card => {
+                    const rect = card.getBoundingClientRect();
+                    return rect.right > viewportRect.left && rect.left < viewportRect.right;
+                });
+                clearFeaturedCardFly(list);
+                const gamesById = new Map(list.games.map(game => [String(game.id), game]));
+                list.originalCards.sort((a, b) => Number(a.dataset.gameOrder) - Number(b.dataset.gameOrder));
+                list.games = list.originalCards.map(card => gamesById.get(card.dataset.gameId)).filter(Boolean);
+                list.track.style.paddingLeft = '';
+                list.track.replaceChildren(...list.originalCards);
+                list.bufferCards = [];
+                if (hasVisibleBufferCard) {
+                    list.offset = 0;
+                    list.loopWidth = 0;
+                    list.track.style.transform = 'translate3d(0, 0, 0)';
+                    animateFeaturedCardsToRankedOrder(list, sourceRects, viewportRect);
+                } else {
+                    list.track.style.transform = `translate3d(${-list.offset}px, 0, 0)`;
+                    list.loopWidth = 0;
+                }
+            } else {
+                clearFeaturedCardFly(list);
+                list.track.style.paddingLeft = '';
+                buildFeaturedAutoBuffer(list);
+            }
+        }
+
+        function getFeaturedListMaxOffset(list) {
+            return Math.max(0, list.track.scrollWidth - list.viewport.clientWidth);
+        }
+
+        function setFeaturedListOffset(list, offset) {
+            const maxOffset = list.manualMode ? getFeaturedListMaxOffset(list) : Number.POSITIVE_INFINITY;
+            list.offset = Math.max(0, Math.min(maxOffset, offset));
+            list.track.style.transform = `translate3d(${-list.offset}px, 0, 0)`;
+        }
+
+        function startFeaturedListMotion(list) {
+            const viewport = list.viewport;
+            let previousTime = 0;
+            let lastPointerX = 0;
+            let lastPointerTime = 0;
+            let pointerStartX = 0;
+
+            if (typeof ResizeObserver === 'function') {
+                const resizeObserver = new ResizeObserver(() => {
+                    if (!list.manualMode) buildFeaturedAutoBuffer(list);
+                });
+                resizeObserver.observe(viewport);
+            }
+
+            const updateManualState = () => setFeaturedListManualMode(list, list.pointerInside || list.focusInside);
+            viewport.addEventListener('pointerenter', () => {
+                list.pointerInside = true;
+                updateManualState();
+            });
+            viewport.addEventListener('pointerleave', () => {
+                list.pointerInside = false;
+                updateManualState();
+            });
+            viewport.addEventListener('focusin', () => {
+                list.focusInside = true;
+                updateManualState();
+            });
+            viewport.addEventListener('focusout', event => {
+                if (!viewport.contains(event.relatedTarget)) {
+                    list.focusInside = false;
+                    updateManualState();
+                }
+            });
+            viewport.addEventListener('wheel', event => {
+                if (!list.manualMode) {
+                    list.pointerInside = true;
+                    updateManualState();
+                }
+                const delta = event.shiftKey || Math.abs(event.deltaX) > Math.abs(event.deltaY)
+                    ? (event.deltaX || event.deltaY)
+                    : event.deltaY;
+                if (delta && getFeaturedListMaxOffset(list) > 0) {
+                    list.velocity = Math.max(-50, Math.min(50, list.velocity + delta * 0.18));
+                    event.preventDefault();
+                }
+            }, { passive: false });
+            viewport.addEventListener('keydown', event => {
+                const step = (list.track.firstElementChild?.getBoundingClientRect().width || 174) +
+                    (parseFloat(getComputedStyle(list.track).columnGap) || 0);
+                let nextOffset = null;
+                if (event.key === 'ArrowRight' || event.key === 'PageDown') nextOffset = list.offset + step;
+                else if (event.key === 'ArrowLeft' || event.key === 'PageUp') nextOffset = list.offset - step;
+                else if (event.key === 'Home') nextOffset = 0;
+                else if (event.key === 'End') nextOffset = getFeaturedListMaxOffset(list);
+                if (nextOffset !== null) {
+                    list.velocity = 0;
+                    setFeaturedListOffset(list, nextOffset);
+                    event.preventDefault();
+                }
+            });
+
+            viewport.addEventListener('pointerdown', event => {
+                if (event.pointerType === 'mouse' && event.button !== 0) return;
+                if (!list.manualMode) {
+                    list.pointerInside = true;
+                    updateManualState();
+                }
+                if (getFeaturedListMaxOffset(list) <= 0) return;
+                list.dragging = true;
+                list.dragged = false;
+                list.velocity = 0;
+                pointerStartX = lastPointerX = event.clientX;
+                lastPointerTime = performance.now();
+            });
+            viewport.addEventListener('pointermove', event => {
+                if (!list.dragging) return;
+                const now = performance.now();
+                const dx = lastPointerX - event.clientX;
+                if (Math.abs(event.clientX - pointerStartX) > 5) {
+                    list.dragged = true;
+                    viewport.classList.add('is-dragging');
+                    try { viewport.setPointerCapture(event.pointerId); } catch (error) {}
+                }
+                if (list.dragged) {
+                    const elapsed = Math.max(1, now - lastPointerTime);
+                    setFeaturedListOffset(list, list.offset + dx);
+                    list.velocity = Math.max(-60, Math.min(60, dx * 16.67 / elapsed));
+                    event.preventDefault();
+                }
+                lastPointerX = event.clientX;
+                lastPointerTime = now;
+            });
+            const finishPointer = event => {
+                if (!list.dragging) return;
+                list.dragging = false;
+                viewport.classList.remove('is-dragging');
+                if (list.dragged) list.suppressClickUntil = performance.now() + 300;
+                else list.velocity = 0;
+                list.dragged = false;
+                try { viewport.releasePointerCapture(event.pointerId); } catch (error) {}
+            };
+            viewport.addEventListener('pointerup', finishPointer);
+            viewport.addEventListener('pointercancel', event => {
+                finishPointer(event);
+                list.velocity = 0;
+            });
+
+            const animate = time => {
+                const elapsed = previousTime ? Math.min(time - previousTime, 50) : 0;
+                previousTime = time;
+                const frameScale = elapsed / 16.67;
+                const canLoop = list.loopWidth > 0;
+                if (!list.manualMode && !document.hidden && canLoop &&
+                    !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+                    list.offset += elapsed * 0.02;
+                    if (list.offset >= list.loopWidth) list.offset -= list.loopWidth;
+                    list.track.style.transform = `translate3d(${-list.offset}px, 0, 0)`;
+                } else if (list.manualMode && !list.dragging && Math.abs(list.velocity) > 0.08) {
+                    const maxOffset = getFeaturedListMaxOffset(list);
+                    const nextOffset = list.offset + list.velocity * frameScale;
+                    if (nextOffset <= 0 || nextOffset >= maxOffset) {
+                        setFeaturedListOffset(list, nextOffset);
+                        list.velocity = 0;
+                    } else {
+                        setFeaturedListOffset(list, nextOffset);
+                        list.velocity *= Math.pow(0.91, frameScale);
+                    }
+                }
+                requestAnimationFrame(animate);
+            };
+            requestAnimationFrame(animate);
+        }
+
+        function buildFeaturedRows() {
+            const container = document.getElementById('featured-lists-container');
+            if (!container) return;
+            container.replaceChildren();
+            const lists = Object.fromEntries(Object.keys(FEATURED_LISTS).map(key => [key, createFeaturedList(key)]));
+            container.append(...Object.values(lists).map(list => list.section));
+            window.featuredStashLists = lists;
+            Object.values(lists).forEach(startFeaturedListMotion);
+
+            const catalog = new Map();
+            document.querySelectorAll('#sections-container input[data-original-value]').forEach(button => {
+                const id = normalizeBookmarkFileName(button.dataset.originalValue).toLowerCase();
+                if (!catalog.has(id)) catalog.set(id, {
+                    id,
+                    title: button.value,
+                    raw: button.dataset.originalValue
+                });
+            });
+            window.featuredStashCatalog = catalog;
+            Object.entries(FEATURED_LISTS).forEach(([key, config]) => {
+                if (config.source === 'popularity') return;
+                const rowGames = (config.gameIds || [])
+                    .map(id => catalog.get(normalizeBookmarkFileName(id).toLowerCase()))
+                    .filter(Boolean)
+                    .slice(0, FEATURED_LIST_LIMIT);
+                fillFeaturedList(lists[key], rowGames);
+            });
+            if (FEATURED_LISTS.popular?.source === 'popularity') refreshPopularFeaturedList();
+        }
+
+        async function refreshPopularFeaturedList() {
+            const list = window.featuredStashLists?.popular;
+            const catalog = window.featuredStashCatalog;
+            if (!list || !catalog) return;
+            if (popularListRefreshInFlight) {
+                popularListRefreshQueued = true;
+                return;
+            }
+            popularListRefreshInFlight = true;
+            try {
+                const popularity = window.parent && typeof window.parent.getStashSidebarPopularity === 'function'
+                    ? await window.parent.getStashSidebarPopularity()
+                    : [];
+                const rankedGames = (Array.isArray(popularity) ? popularity : [])
+                    .map(item => {
+                        const game = catalog.get(normalizeBookmarkFileName(item.game_id).toLowerCase());
+                        return game ? { ...game, count: Number(item.user_count) || 0 } : null;
+                    })
+                    .filter(Boolean)
+                    .sort((a, b) => b.count - a.count || a.title.localeCompare(b.title))
+                    .slice(0, FEATURED_LIST_LIMIT);
+                fillFeaturedList(list, rankedGames);
+                refreshBookmarkAvailability();
+            } catch (error) {
+                console.warn('Popular Stash games could not be loaded:', error);
+                fillFeaturedList(list, []);
+            } finally {
+                popularListRefreshInFlight = false;
+                if (popularListRefreshQueued) {
+                    popularListRefreshQueued = false;
+                    setTimeout(refreshPopularFeaturedList, 0);
+                }
+            }
+        }
+
+        function applyStashSearch() {
+            searchLayoutIsUpdating = true;
+            rememberSectionOrder();
+            resetSearchStyles();
+
+            const sections = getLetterSections();
+            const query = normalizeGameTitleForSearch(searchInput.value.trim());
+            if (!query) {
+                document.body.classList.remove('stash-searching');
+                noResultsMessage.style.display = 'none';
+                searchResultsContainer.classList.remove('has-matches');
+                sections.forEach(section => section.classList.remove('search-visible'));
+                searchLayoutIsUpdating = false;
+                return;
+            }
+
+            let matchCount = 0;
+
+            sections.forEach(section => {
+                let sectionHasMatch = false;
+                const wrappers = section.querySelectorAll('.game-btn-wrapper');
+                
+                for (let i = 0; i < wrappers.length; i++) {
+                    const wrapper = wrappers[i];
+                    const btn = wrapper.firstElementChild;
+                    const searchName = btn ? (btn.dataset.searchName || normalizeGameTitleForSearch(btn.value)) : '';
+                    const isMatch = searchName.includes(query);
+                    wrapper.style.display = isMatch ? '' : 'none';
+
+                    if (isMatch) {
+                        sectionHasMatch = true;
+                        matchCount++;
+                    }
+                }
+
+                section.style.display = sectionHasMatch ? '' : 'none';
+                section.classList.toggle('search-visible', sectionHasMatch);
+            });
+
+            document.body.classList.add('stash-searching');
+            noResultsMessage.style.display = matchCount ? 'none' : 'block';
+            searchResultsContainer.classList.toggle('has-matches', matchCount > 0);
+            searchResultsContainer.appendChild(noResultsMessage);
+            window.scrollTo({ top: 0, behavior: 'auto' });
+            searchLayoutIsUpdating = false;
+        }
+
+        function queueStashSearch() {
+            clearTimeout(searchQueueTimer);
+            searchQueueTimer = setTimeout(applyStashSearch, 0);
+        }
+
+        async function getCustomGamesFromDb() {
+            return new Promise(resolve => {
+                // Do not request an older database version than the parent app.
+                // A versionless open always uses the current schema.
+                const request = indexedDB.open("GameStorageDB");
+                request.onupgradeneeded = (event) => {
+                    const database = event.target.result;
+                    if (!database.objectStoreNames.contains("customGames")) {
+                        database.createObjectStore("customGames", { keyPath: "id" });
+                    }
+                };
+                request.onsuccess = (event) => {
+                    const db = event.target.result;
+                    const tx = db.transaction("customGames", "readonly");
+                    const getAllReq = tx.objectStore("customGames").getAll();
+                    getAllReq.onsuccess = () => {
+                        resolve(getAllReq.result || []);
+                        db.close();
+                    };
+                    getAllReq.onerror = () => {
+                        resolve([]);
+                        db.close();
+                    };
+                };
+                request.onerror = () => resolve([]);
+            });
+        }
+
+        async function refreshBookmarkAvailability() {
+            if (bookmarkRefreshInFlight) return;
+            bookmarkRefreshInFlight = true;
+            try {
+                bookmarkedSourceKeys.clear();
+
+                // 1. Prioritize parent window games in memory (instant 0ms, 0 resource consumption)
+                if (window.parent && Array.isArray(window.parent.games)) {
+                    window.parent.games.forEach(game => {
+                        if (!game) return;
+                        if (game.sourceKey) bookmarkedSourceKeys.add(String(game.sourceKey).toLowerCase());
+                        if (game.sourceFile) bookmarkedSourceKeys.add(buildBookmarkSourceKey(game.sourceFile).toLowerCase());
+                        if (game.id) {
+                            bookmarkedSourceKeys.add(String(game.id).toLowerCase());
+                            if (String(game.id).startsWith('bookmark_')) {
+                                try {
+                                    const decoded = decodeURIComponent(String(game.id).substring(9));
+                                    bookmarkedSourceKeys.add(decoded.toLowerCase());
+                                } catch(e) {}
+                            }
+                        }
+                    });
+                } else {
+                    // Fallback to IndexedDB only when running standalone
+                    const customGames = await getCustomGamesFromDb();
+                    customGames.forEach(game => {
+                        if (!game) return;
+                        if (game.sourceKey) bookmarkedSourceKeys.add(String(game.sourceKey).toLowerCase());
+                        if (game.sourceFile) bookmarkedSourceKeys.add(buildBookmarkSourceKey(game.sourceFile).toLowerCase());
+                        if (game.id) {
+                            bookmarkedSourceKeys.add(String(game.id).toLowerCase());
+                            if (String(game.id).startsWith('bookmark_')) {
+                                try {
+                                    const decoded = decodeURIComponent(String(game.id).substring(9));
+                                    bookmarkedSourceKeys.add(decoded.toLowerCase());
+                                } catch(e) {}
+                            }
+                        }
+                    });
+                }
+
+                document.querySelectorAll('#sections-container input[type="button"], #search-results-container input[type="button"], #featured-lists-container .stash-list-game-button').forEach(btn => {
+                    const originalVal = btn.dataset.originalValue || btn.value;
+                    const sourceKey = buildBookmarkSourceKey(originalVal);
+                    btn.dataset.sourceKey = sourceKey;
+                    const isBookmarked = bookmarkedSourceKeys.has(sourceKey.toLowerCase()) ||
+                                         bookmarkedSourceKeys.has(String(originalVal).toLowerCase()) ||
+                                         bookmarkedSourceKeys.has(buildBookmarkIdFromSourceKey(sourceKey).toLowerCase());
+                    btn.disabled = false;
+                    btn.classList.toggle('bookmarked', isBookmarked);
+                    btn.title = isBookmarked ? 'Already in sidebar' : 'Add to sidebar';
+                });
+            } finally {
+                bookmarkRefreshInFlight = false;
+            }
+        }
+
+        function queueBookmarkAvailabilityRefresh() {
+            clearTimeout(bookmarkRefreshTimer);
+            bookmarkRefreshTimer = setTimeout(refreshBookmarkAvailability, 50);
+        }
+
+        async function addBookmarkToSidebar(originalValue, e) {
+            // Adding to the sidebar is a parent-only action: this page is meant to
+            // run as an iframe inside Nexus Games. Opened on its own, the deep
+            // guards used to throw and land in a catch telling the user to "try
+            // again", which can never succeed. Say what is actually true instead,
+            // once, before any work happens.
+            if (!window.parent || window.parent === window || typeof window.parent.addStashGameToSidebar !== 'function') {
+                notifyUser('Open Game Stash from Nexus Games to add games to your sidebar.');
+                return;
+            }
+
+            const sourceFile = normalizeBookmarkFileName(originalValue);
+            const sourceKey = buildBookmarkSourceKey(sourceFile);
+            const bookmarkId = buildBookmarkIdFromSourceKey(sourceKey);
+
+            // Single authoritative source of truth is window.parent.games
+            let isAlreadyAdded = false;
+            let existingSidebarGame = null;
+            if (window.parent && Array.isArray(window.parent.games)) {
+                existingSidebarGame = window.parent.games.find(g =>
+                    g && (
+                        String(g.id).toLowerCase() === bookmarkId.toLowerCase() ||
+                        (g.sourceKey && String(g.sourceKey).toLowerCase() === sourceKey.toLowerCase()) ||
+                        (g.sourceFile && String(g.sourceFile).toLowerCase() === sourceFile.toLowerCase())
+                    )
+                );
+                isAlreadyAdded = Boolean(existingSidebarGame);
+                // Purge any stale local cache entry if parent games does not contain this game
+                if (!isAlreadyAdded) {
+                    bookmarkedSourceKeys.delete(sourceKey.toLowerCase());
+                    bookmarkedSourceKeys.delete(sourceFile.toLowerCase());
+                    bookmarkedSourceKeys.delete(bookmarkId.toLowerCase());
+                }
+            } else {
+                isAlreadyAdded = bookmarkedSourceKeys.has(sourceKey.toLowerCase()) ||
+                                 bookmarkedSourceKeys.has(sourceFile.toLowerCase()) ||
+                                 bookmarkedSourceKeys.has(bookmarkId.toLowerCase());
+            }
+            
+            if (e) {
+                const floating = document.createElement('div');
+                if (isAlreadyAdded) {
+                    floating.className = 'floating-already-added-text';
+                    floating.textContent = 'Already Added!';
+                } else {
+                    floating.className = 'floating-added-text';
+                    floating.textContent = 'Added!';
+                    // Trigger sidebar loading state
+                    if (window.parent && typeof window.parent.showAddingState === 'function') {
+                        window.parent.showAddingState(sourceKey, getStashDisplayName(sourceFile, true));
+                    }
+                }
+                floating.style.left = e.clientX + 'px';
+                floating.style.top = e.clientY + 'px';
+                document.body.appendChild(floating);
+                setTimeout(() => floating.remove(), isAlreadyAdded ? 2000 : 1000);
+            }
+
+            if (isAlreadyAdded) {
+                if (window.parent && typeof window.parent.highlightSidebarGame === 'function') {
+                    window.parent.highlightSidebarGame(existingSidebarGame ? existingSidebarGame.id : bookmarkId);
+                }
+                return;
+            }
+
+            // Immediately mark locally so subsequent clicks recognize it instantly
+            bookmarkedSourceKeys.add(sourceKey.toLowerCase());
+            bookmarkedSourceKeys.add(sourceFile.toLowerCase());
+            bookmarkedSourceKeys.add(bookmarkId.toLowerCase());
+
+            const encoded = encodeURIComponent(sourceFile);
+            const extraStashApp = EXTRA_STASH_APPS.find(app => app.sourceFile === sourceFile);
+
+            // Folder-based games need their real URL so their scripts, WASM, and
+            // other relative assets continue to resolve after being added.
+            if (extraStashApp && extraStashApp.externalUrl) {
+                const newG = {
+                    id: bookmarkId,
+                    sourceKey,
+                    sourceFile,
+                    title: extraStashApp.displayName,
+                    userRenamed: false,
+                    type: 'url',
+                    url: extraStashApp.externalUrl,
+                    preserveStashTitle: Boolean(extraStashApp.preserveStashTitle),
+                    nexusSkipLoadingScreen: Boolean(extraStashApp.skipLoadingScreen),
+                    nexusKeepLocalUrl: Boolean(extraStashApp.keepLocalUrl),
+                    isNew: true
+                };
+                try {
+                    if (!window.parent || window.parent === window || typeof window.parent.addStashGameToSidebar !== 'function') {
+                        throw new Error('Game Stash must be opened inside Nexus Files');
+                    }
+                    await window.parent.addStashGameToSidebar(newG);
+                    await refreshBookmarkAvailability();
+                } catch (error) {
+                    console.error('Failed to save bookmarked game:', error);
+                    notifyUser('Could not add this game. Please try again.');
+                } finally {
+                    if (window.parent && typeof window.parent.hideAddingState === 'function') {
+                        window.parent.hideAddingState(sourceKey);
+                    }
+                }
+                return;
+            }
+
+            // Local singlefile-bubbls games
+            const manifestItem = stashManifestMap.get(sourceFile.toLowerCase()) || 
+                                 stashManifestMap.get(originalValue.toLowerCase()) ||
+                                 stashManifestMap.get((sourceFile.replace(/\.html$/, '')).toLowerCase());
+            const isLocal = manifestItem ? (manifestItem.isLocal !== false) : true;
+
+            if (isLocal) {
+                const newG = {
+                    id: bookmarkId,
+                    sourceKey,
+                    sourceFile,
+                    title: manifestItem && manifestItem.file.toLowerCase() === 'cldasharena.html'
+                        ? manifestItem.title
+                        : getStashDisplayName(sourceFile, true),
+                    userRenamed: false,
+                    type: 'url',
+                    url: `singlefile-bubbls/UGS-Files/${encoded}`,
+                    isNew: true
+                };
+                try {
+                    if (!window.parent || window.parent === window || typeof window.parent.addStashGameToSidebar !== 'function') {
+                        throw new Error('Game Stash must be opened inside Nexus Files');
+                    }
+                    await window.parent.addStashGameToSidebar(newG);
+                    await refreshBookmarkAvailability();
+                } catch (error) {
+                    console.error('Failed to save bookmarked game:', error);
+                    notifyUser('Could not add this game. Please try again.');
+                } finally {
+                    if (window.parent && typeof window.parent.hideAddingState === 'function') {
+                        window.parent.hideAddingState(sourceKey);
+                    }
+                }
+                return;
+            }
+
+            // Remote fallback for games not present in local folder
+            const gameUrl = `https://cdn.jsdelivr.net/gh/bubbls/ugs-singlefile/UGS-Files/${encoded}?t=${Date.now()}`;
+
+            try {
+                const response = await fetch(gameUrl);
+                if (!response.ok) throw new Error("Fetch failed: " + response.statusText);
+                const text = await response.text();
+
+                const blob = new Blob([text], { type: 'text/html' });
+                const reader = new FileReader();
+                reader.onload = async function (e) {
+                    const dataUrl = e.target.result;
+                    const newG = {
+                        id: bookmarkId,
+                        sourceKey,
+                        sourceFile,
+                        title: getStashDisplayName(sourceFile, true),
+                        userRenamed: false,
+                        type: 'file',
+                        content: dataUrl,
+                        isNew: true
+                    };
+
+                    try {
+                        if (!window.parent || window.parent === window || typeof window.parent.addStashGameToSidebar !== 'function') {
+                            throw new Error('Game Stash must be opened inside Nexus Files');
+                        }
+                        await window.parent.addStashGameToSidebar(newG);
+                        await refreshBookmarkAvailability();
+                    } catch (error) {
+                        console.error('Failed to save bookmarked game:', error);
+                        notifyUser('Could not add this game. Please try again.');
+                    } finally {
+                        if (window.parent && typeof window.parent.hideAddingState === 'function') {
+                            window.parent.hideAddingState(sourceKey);
+                        }
+                    }
+                };
+                reader.onerror = () => {
+                    if (window.parent && typeof window.parent.hideAddingState === 'function') {
+                        window.parent.hideAddingState(sourceKey);
+                    }
+                    notifyUser('Could not prepare this game for the sidebar.');
+                };
+                reader.readAsDataURL(blob);
+            } catch (err) {
+                console.error("Failed to bookmark:", err);
+                if (window.parent && typeof window.parent.hideAddingState === 'function') {
+                    window.parent.hideAddingState(sourceKey);
+                }
+                notifyUser("Error fetching game for bookmarking. Please ensure you are connected to the internet.");
+            }
+        }
+
+        // Parent-side sidebar renders may request this frequently. Coalesce those requests
+        window.refreshBookmarkAvailability = refreshBookmarkAvailability;
+        window.queueBookmarkAvailabilityRefresh = queueBookmarkAvailabilityRefresh;
+        window.refreshStashPopularGames = refreshPopularFeaturedList;
+        window.addBookmarkToSidebar = addBookmarkToSidebar;
+        window.getSurpriseGameTitles = function() {
+            return Array.from(document.querySelectorAll('#sections-container input[data-original-value], #search-results-container input[data-original-value]'))
+                .map(btn => btn.value).filter(Boolean);
+        };
+        window.getSurpriseGameCandidates = function() {
+            const parentGames = window.parent && Array.isArray(window.parent.games) ? window.parent.games : [];
+            return Array.from(document.querySelectorAll('#sections-container input[data-original-value], #search-results-container input[data-original-value]'))
+                .filter(btn => {
+                    const file = normalizeBookmarkFileName(btn.dataset.originalValue);
+                    const key = buildBookmarkSourceKey(file).toLowerCase();
+                    const id = buildBookmarkIdFromSourceKey(key).toLowerCase();
+                    return !parentGames.some(game => game && (
+                        String(game.id).toLowerCase() === id ||
+                        String(game.sourceKey || '').toLowerCase() === key ||
+                        String(game.sourceFile || '').toLowerCase() === file.toLowerCase()
+                    ));
+                })
+                .map(btn => ({ title: btn.value, raw: btn.dataset.originalValue }));
+        };
+        document.getElementById('surprise-me-btn')?.addEventListener('click', () => {
+            if (window.parent && typeof window.parent.launchSurpriseMe === 'function') window.parent.launchSurpriseMe();
+        });
+        document.getElementById('slots-dev-btn')?.addEventListener('click', () => {
+            if (window.parent && typeof window.parent.launchSurpriseMe === 'function') window.parent.launchSurpriseMe({ devMode: true });
+        });
+        window.addEventListener('message', (e) => {
+            if (e.data && e.data.type === 'nexus-refresh-bookmarks') {
+                refreshBookmarkAvailability();
+            }
+        });
+
+        searchInput.addEventListener('input', queueStashSearch);
+        searchInput.addEventListener('change', queueStashSearch);
+
+        const STASH_SECTIONS = [
+            "0", "1", "2", "3", "4", "5", "6", "7", "8", "9",
+            "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M",
+            "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z", "#"
+        ];
+        const HIDE_WHEN_EMPTY_STASH_SECTIONS = new Set(["0", "7"]);
+
+        function buildStashInterface(manifestGames) {
+            const filesByChar = new Map();
+            STASH_SECTIONS.forEach(c => filesByChar.set(c, []));
+
+            const titleVocabularyGames = manifestGames.concat(EXTRA_STASH_APPS.map(extra => ({
+                title: extra.displayName,
+                raw: extra.sourceFile,
+                file: extra.sourceFile
+            })));
+            configureGameTitleVocabulary(titleVocabularyGames);
+            try {
+                if (window.parent !== window && typeof window.parent.configureGameTitleVocabulary === 'function') {
+                    window.parent.configureGameTitleVocabulary(titleVocabularyGames);
+                }
+            } catch (error) {
+                // The Stash remains usable if it is opened outside its normal same-origin frame.
+            }
+
+            manifestGames.forEach(item => {
+                const titleIsDerivedFromFile = !item.title;
+                item.title = humanizeBookmarkDisplayName(item.title || item.raw || item.file, titleIsDerivedFromFile);
+                stashManifestMap.set(item.file.toLowerCase(), item);
+                stashManifestMap.set(item.raw.toLowerCase(), item);
+                const baseName = item.file.replace(/\.html$/, '').toLowerCase();
+                stashManifestMap.set(baseName, item);
+
+                let char = String(item.letter || '').toUpperCase();
+                if (!filesByChar.has(char)) char = '#';
+                filesByChar.get(char).push(item);
+            });
+
+            EXTRA_STASH_APPS.forEach(extra => {
+                let char = String(extra.letter || '').toUpperCase();
+                if (!filesByChar.has(char)) char = '#';
+                filesByChar.get(char).push({
+                    file: extra.sourceFile,
+                    raw: extra.sourceFile,
+                    title: humanizeBookmarkDisplayName(extra.displayName, false),
+                    letter: char,
+                    isLocal: true,
+                    isExtra: true,
+                    externalUrl: extra.externalUrl
+                });
+            });
+
+            sectionsContainer.innerHTML = '';
+            const sidebar = document.getElementById('sidebar');
+            if (sidebar) sidebar.innerHTML = '';
+
+            const fragment = document.createDocumentFragment();
+            const sidebarFragment = document.createDocumentFragment();
+
+            STASH_SECTIONS.forEach((char, sectionIndex) => {
+                const list = filesByChar.get(char) || [];
+                list.sort((a, b) => a.title.localeCompare(b.title, undefined, { sensitivity: 'base' }));
+
+                const section = document.createElement('div');
+                section.className = 'letter-section';
+                section.id = `section-${char}`;
+                section.dataset.stashSectionIndex = String(sectionIndex);
+
+                const header = document.createElement('div');
+                header.className = 'letter-header';
+                header.textContent = char;
+                section.appendChild(header);
+
+                const container = document.createElement('div');
+                container.className = 'buttons-container';
+
+                let renderedCount = 0;
+                list.forEach(game => {
+                    const raw = game.raw || game.file;
+                    const isExtra = Boolean(game.isExtra);
+                    const uniqueId = isExtra
+                        ? `stash_extra_${game.file.replace(/[^a-zA-Z0-9_-]/g, '_')}`
+                        : computeStashUniqueId(raw, char);
+
+                    if (REMOVED_STASH_IDS.has(uniqueId)) return;
+
+                    const wrapper = document.createElement('div');
+                    wrapper.className = 'game-btn-wrapper';
+                    wrapper.dataset.stashIndex = String(stashButtonIndex++);
+                    wrapper.dataset.stashId = uniqueId;
+                    wrapper.__stashHomeParent = container;
+
+                    const btn = document.createElement('input');
+                    btn.type = 'button';
+                    btn.value = game.title;
+                    btn.dataset.originalValue = raw;
+                    btn.dataset.stashFile = game.file;
+                    btn.dataset.stashId = uniqueId;
+                    btn.dataset.searchName = normalizeGameTitleForSearch(`${game.title} ${raw}`);
+                    btn.dataset.sourceKey = buildBookmarkSourceKey(raw);
+                    if (game.isLocal !== undefined) btn.dataset.isLocal = String(game.isLocal);
+                    if (isExtra && game.externalUrl) {
+                        btn.dataset.externalUrl = game.externalUrl;
+                        btn.dataset.extraSource = game.file;
+                    }
+
+                    btn.onclick = (e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        addBookmarkToSidebar(raw, e);
+                    };
+
+                    wrapper.appendChild(btn);
+                    ensureReportButton(wrapper, btn, uniqueId);
+                    container.appendChild(wrapper);
+                    renderedCount++;
+                });
+
+                if (renderedCount === 0) {
+                    section.classList.add('empty');
+                    const emptyMsg = document.createElement('div');
+                    emptyMsg.className = 'empty-message';
+                    emptyMsg.textContent = 'No files';
+                    container.appendChild(emptyMsg);
+                }
+                const hideEmptySection = HIDE_WHEN_EMPTY_STASH_SECTIONS.has(char) && renderedCount === 0;
+                section.hidden = hideEmptySection;
+
+                section.appendChild(container);
+                fragment.appendChild(section);
+
+                if (sidebar) {
+                    const sidebarBtn = document.createElement('button');
+                    sidebarBtn.className = 'sidebar-btn';
+                    sidebarBtn.textContent = char;
+                    sidebarBtn.hidden = hideEmptySection;
+                    if (renderedCount === 0) {
+                        sidebarBtn.classList.add('empty');
+                    } else {
+                        sidebarBtn.onclick = () => {
+                            const targetSection = document.getElementById(`section-${char}`);
+                            if (targetSection) {
+                                const searchBox = document.getElementById('search-container');
+                                const headerOffset = searchBox ? searchBox.getBoundingClientRect().height + 15 : 90;
+                                const targetY = targetSection.getBoundingClientRect().top + window.pageYOffset - headerOffset;
+                                window.scrollTo({
+                                    top: Math.max(0, targetY),
+                                    behavior: 'smooth'
+                                });
+                            }
+                        };
+                    }
+                    sidebarFragment.appendChild(sidebarBtn);
+                }
+            });
+
+            sectionsContainer.appendChild(fragment);
+            if (sidebar) sidebar.appendChild(sidebarFragment);
+
+            buildFeaturedRows();
+            refreshBookmarkAvailability();
+            refreshReportButtonsState();
+            if (searchInput.value.trim() && !searchLayoutIsUpdating) queueStashSearch();
+        }
+
+        async function initStash() {
+            try {
+                const response = await fetch('stash-manifest.json');
+                if (!response.ok) throw new Error('Failed to load stash manifest: ' + response.status);
+                const manifestGames = await response.json();
+                buildStashInterface(manifestGames);
+            } catch (err) {
+                console.error('Failed to load Game Stash manifest:', err);
+                sectionsContainer.innerHTML = '<div class="empty-message" style="padding: 40px; font-size: 18px;">Failed to load Game Stash. Please verify stash-manifest.json is present.</div>';
+            }
+        }
+
+        initStash();
+
+        window.addEventListener('storage', (e) => {
+            if (e.key === 'tb_dev_reported_games') {
+                refreshReportButtonsState();
+            }
+            if (e.key === 'tb_font_choice') {
+                if (e.newValue === 'space-grotesk') document.documentElement.setAttribute('data-font', 'space-grotesk');
+                else if (e.newValue === 'phikeqe') document.documentElement.setAttribute('data-font', 'phikeqe');
+                else document.documentElement.removeAttribute('data-font');
+            }
+            if (e.key === 'tb_dev_mode') {
+                const enabled = e.newValue === 'true';
+                document.documentElement.classList.toggle('dev-mode', enabled);
+            }
+        });
+
+        window.addEventListener('message', (e) => {
+            if (!e.data) return;
+            if (e.data.type === 'nexus-dev-mode-change') {
+                const enabled = Boolean(e.data.enabled);
+                document.documentElement.classList.toggle('dev-mode', enabled);
+            }
+            if (e.data.type === 'nexus-reported-games-updated') {
+                refreshReportButtonsState();
+            }
+        });
+    </script>
+	<script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // Intercept clicks on any link in the stash container using event delegation
+            document.getElementById('sections-container').addEventListener('click', (e) => {
+                const link = e.target.closest('a');
+                if (link) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    const gameUrl = link.href;
+                    if (window.parent && window.parent !== window && typeof window.parent.loadGame === 'function') {
+                        window.parent.loadGame({
+                            id: 'ugs_' + encodeURIComponent(gameUrl),
+                            title: link.textContent.trim(),
+                            type: 'url',
+                            url: gameUrl
+                        });
+                    } else {
+                        window.location.href = gameUrl;
+                    }
+                }
+            });
+        });
+    </script>
+<script>
+    /* bgm-manager.js defines nexusAlert, but this page never loads it, so the
+       bookmark failure paths threw a ReferenceError and showed the user nothing.
+       Reuse the app's own dialog when embedded, fall back to a native alert when
+       the archive is opened on its own. */
+    function notifyUser(message) {
+        try {
+            if (window.parent && window.parent !== window && typeof window.parent.nexusAlert === 'function') {
+                window.parent.nexusAlert(message);
+                return;
+            }
+            if (typeof window.nexusAlert === 'function') { window.nexusAlert(message); return; }
+        } catch (e) {}
+        window.alert(message);
+    }
+</script>
+</body>
+
+</html>
