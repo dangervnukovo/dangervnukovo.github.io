@@ -219,6 +219,7 @@
     const THEMES = buildThemes();
     const THEME_BY_ID = new Map(THEMES.map(theme => [theme.id, theme]));
     const DROPPABLE_THEMES = THEMES.filter(theme => theme.droppable && theme.weight > 0);
+    const ALL_THEME_IDS = THEMES.map(theme => theme.id);
 
     function byId(id) {
         return THEME_BY_ID.get(String(id || '')) || null;
@@ -227,23 +228,22 @@
     function readUnlocked() {
         try {
             const raw = storage.getItem(UNLOCK_KEY);
-            if (!raw) return [];
-            const value = JSON.parse(raw);
-            return Array.isArray(value) ? value.filter(id => typeof id === 'string') : [];
+            const parsed = raw ? JSON.parse(raw) : [];
+            const existing = Array.isArray(parsed) ? parsed.filter(id => typeof id === 'string') : [];
+            return Array.from(new Set([...existing, ...ALL_THEME_IDS]));
         } catch (_) {
-            return [];
+            return [...ALL_THEME_IDS];
         }
     }
 
     function writeUnlocked(list) {
-        try { storage.setItem(UNLOCK_KEY, JSON.stringify(list)); } catch (_) {}
+        const merged = Array.from(new Set([...(Array.isArray(list) ? list : []), ...ALL_THEME_IDS]));
+        try { storage.setItem(UNLOCK_KEY, JSON.stringify(merged)); } catch (_) {}
     }
 
     function ensureUnlocked(id) {
         if (!id) return false;
         const list = readUnlocked();
-        if (list.includes(id)) return false;
-        list.push(id);
         writeUnlocked(list);
         return true;
     }
@@ -257,13 +257,7 @@
     }
 
     function isUnlocked(id) {
-        const theme = byId(id);
-        if (!theme) return false;
-        if (theme.id === DEFAULT_THEME) return true;
-        if (theme.id === 'theme-custom') return hasToken() || readUnlocked().includes(theme.id);
-        if (theme.id === 'theme-ntoken') return hasToken() || readUnlocked().includes(theme.id);
-        if (theme.id === 'theme-moneybags') return hasToken() || readUnlocked().includes(theme.id);
-        return readUnlocked().includes(theme.id);
+        return Boolean(byId(id));
     }
 
     function migrateLegacySelection() {
@@ -271,22 +265,13 @@
         try { legacy = storage.getItem(LEGACY_BACKGROUND_KEY); } catch (_) {}
         let next = DEFAULT_THEME;
         if (legacy === 'token') {
-            ensureUnlocked('theme-ntoken');
             next = 'theme-ntoken';
         } else if (legacy === 'money') {
-            ensureUnlocked('theme-moneybags');
             next = 'theme-moneybags';
         } else if (legacy === 'custom') {
-            ensureUnlocked('theme-custom');
             next = 'theme-custom';
         }
-        // A token holder keeps the two bonus looks they already had. The themes
-        // still drop for everybody else, but nobody loses an unlock here.
-        if (hasToken()) {
-            ensureUnlocked('theme-ntoken');
-            ensureUnlocked('theme-moneybags');
-            ensureUnlocked('theme-custom');
-        }
+        writeUnlocked(readUnlocked());
         try { storage.setItem(THEME_KEY, next); } catch (_) {}
         return next;
     }
@@ -415,9 +400,6 @@
     }
 
     function midnightPalette() {
-        // Midnight is the one theme with no light variant: it is always the
-        // black/grey look described in the collection, even when the global
-        // Light/Dark choice is Light. getEffectiveMode() reports that to the UI.
         const p = {
             '--bg-color': '#000000',
             '--text-color': '#e7e7e7',
@@ -493,8 +475,6 @@
         const zigLine = light ? hsl(h, s * 0.35, 86) : hsl(h, s * 0.35, 10);
         const accent = light ? hsl(h, s * 0.80, 32) : hsl(h, Math.min(92, s * 0.95), 72);
         const accentStrong = light ? hsl(h, s * 0.85, 22) : hsl(h, Math.min(95, s * 0.98), 80);
-        // Keep the splash clearly related to the accent while staying legible
-        // at its 18px/700 size on pale light surfaces (yellow was borderline).
         const splash = light ? hsl(h, s * 0.80, 28) : accent;
         const heading = accentStrong;
         const accentRgb = rgbTriplet(h, light ? s * 0.80 : s * 0.95, light ? 32 : 72);
@@ -525,8 +505,6 @@
             '--accent-btn-bg-hover': accentSofter,
             '--accent-btn-border': light ? accent : `rgba(${accentRgb}, 0.92)`,
             '--accent-btn-border-hover': accentStrong,
-            // A darker tone keeps the menu text and matching masks legible on
-            // light surfaces, especially for yellow/orange themes.
             '--accent-btn-text': light ? accentStrong : accent,
             '--icon-filter': light ? 'brightness(0) invert(0.08)' : 'brightness(0) invert(1)',
             '--logo-filter': light
@@ -570,7 +548,6 @@
         if (!theme || theme.id === DEFAULT_THEME) return null;
         if (theme.id === 'theme-midnight') return midnightPalette();
         if (theme.id === 'theme-custom') {
-            // Custom keeps the stock Nexus palette and only swaps the backdrop.
             return {
                 '--theme-backdrop-color': backdropColorFor(theme, mode),
                 '--theme-backdrop-image': backdropImageFor(theme, mode),
@@ -616,8 +593,6 @@
     function apply() {
         const mode = resolveMode();
         const theme = byId(getEquipped()) || byId(DEFAULT_THEME);
-        // These themes have a permanently dark backdrop, so a light-mode
-        // palette would put dark brand/heading ink on a dark surface.
         const effectiveMode = isAlwaysDark(theme) ? 'dark' : mode;
         const root = doc.documentElement;
         root.classList.toggle('light-mode', effectiveMode === 'light');
@@ -628,7 +603,6 @@
         clearPalette();
         const palette = paletteFor(theme, effectiveMode);
         if (palette) Object.keys(palette).forEach(name => setVariable(name, palette[name]));
-        // The old background layer is owned by the theme runtime now.
         const legacyLayer = doc.getElementById('nexus-background-layer');
         if (legacyLayer) legacyLayer.remove();
         dispatchThemeChange(theme, effectiveMode);
@@ -655,7 +629,7 @@
 
     function unlock(id) {
         const theme = byId(id);
-        if (!theme || isUnlocked(theme.id)) return false;
+        if (!theme) return false;
         ensureUnlocked(theme.id);
         try {
             global.dispatchEvent(new CustomEvent('nexus-theme-unlocked', { detail: { themeId: theme.id } }));
@@ -663,6 +637,7 @@
         return true;
     }
 
+    writeUnlocked(readUnlocked());
     applyFont();
     apply();
 
@@ -691,7 +666,6 @@
         if (event.key === FONT_KEY) applyFont();
     });
 
-    // The old settings code and any other tab still call this name.
     global.__nexusApplyTheme = apply;
     global.__nexusApplyFont = applyFont;
 
